@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { isTauriDesktop } from '../../lib/runtime'
 import {
   cleanGoogleAppPassword,
   generateHandshakeSimulation,
@@ -217,6 +218,27 @@ export default function SmtpTesterTool() {
     setRelayResult(null)
 
     try {
+      if (isTauriDesktop() && attachments.length === 0) {
+        const { invoke } = await import('@tauri-apps/api/core')
+        const res = await invoke<{ success: boolean; message: string }>('send_smtp_native', {
+          payload: {
+            host: config.host,
+            port: config.port,
+            security: config.security,
+            user: config.username,
+            pass: cleanedPass,
+            from: config.fromEmail || config.username,
+            to: recipientsList,
+            subject: config.subject,
+            body: config.body,
+            isHtml: Boolean(config.isHtml),
+          },
+        })
+        setRelayResult({ success: res.success, message: res.message })
+        setRelayStatus('online')
+        return
+      }
+
       const ccList = config.ccEmail?.trim() ? config.ccEmail.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : undefined
       const bccList = config.bccEmail?.trim() ? config.bccEmail.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : undefined
       const res = await fetch(relayUrl, {

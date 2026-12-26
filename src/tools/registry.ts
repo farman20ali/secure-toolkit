@@ -1,5 +1,7 @@
 export type ToolStatus = 'live' | 'coming-soon'
 
+export type ToolRuntime = 'browser-only' | 'browser-hardware' | 'relay-or-desktop'
+
 export type ToolCategory =
   | 'cryptography'
   | 'auth'
@@ -7,8 +9,12 @@ export type ToolCategory =
   | 'pki'
   | 'qr-barcode'
   | 'web-security'
+  | 'network'
   | 'secrets'
-  | 'file-encoding'
+  | 'converters'
+  | 'development'
+  | 'text-data'
+  | 'math-measurement'
 
 export type CategoryDefinition = {
   id: ToolCategory
@@ -22,13 +28,13 @@ export const categories: CategoryDefinition[] = [
     id: 'cryptography',
     title: 'Cryptography',
     icon: '🔐',
-    description: 'AES encryption, digital signatures, hashing, and key management.',
+    description: 'AES encryption, digital signatures, hashing, BIP39, ULID, and key management.',
   },
   {
     id: 'auth',
     title: 'Authentication & Passwords',
     icon: '🔑',
-    description: 'Passwords, passkeys, WebAuthn, TOTP MFA, and KDF hashing.',
+    description: 'Passwords, passkeys, WebAuthn, TOTP MFA, Bcrypt, and KDF hashing.',
   },
   {
     id: 'tokens',
@@ -40,31 +46,55 @@ export const categories: CategoryDefinition[] = [
     id: 'pki',
     title: 'PKI & Certificates',
     icon: '📜',
-    description: 'X.509 certificate decoding, chain validation, and key conversion.',
+    description: 'X.509 certificate decoding, PDF signature inspection, and key conversion.',
   },
   {
     id: 'qr-barcode',
-    title: 'QR & Barcode Security',
+    title: 'QR, Barcode & Media',
     icon: '📱',
-    description: 'Generate, decode, scan, and security-analyze QR codes & barcodes.',
+    description: 'Generate, decode, scan, and security-analyze QR codes, barcodes, SVGs, and camera feeds.',
   },
   {
     id: 'web-security',
-    title: 'Web Security',
+    title: 'Web & HTTP Security',
     icon: '🌐',
-    description: 'URL security analyzer, credential leaks, and HTTP codec utilities.',
+    description: 'URL threat analysis, SafeLink decoding, headers, MIME, HTML sanitization, and SMTP.',
+  },
+  {
+    id: 'network',
+    title: 'Network & Diagnostics',
+    icon: '📡',
+    description: 'IPv4/IPv6 CIDR math, MAC OUI lookup, and native/relay port, DNS, and TLS checks.',
   },
   {
     id: 'secrets',
-    title: 'Secret Detection',
+    title: 'Secret & PII Detection',
     icon: '🕵️',
-    description: 'Browser-local secret scanner for code, .env files, and API keys.',
+    description: 'Browser-local secret scanner for code, .env files, PII redaction, and API keys.',
   },
   {
-    id: 'file-encoding',
-    title: 'File & Encoding Utilities',
-    icon: '📦',
-    description: 'File checksums, MIME mismatch, multi-encoding pipelines, and formatting.',
+    id: 'converters',
+    title: 'Converters & Encodings',
+    icon: '🔄',
+    description: 'JSON/YAML/TOML/XML/CSV, Base64/32/58, Date-Time, Color/WCAG, Bases, and Units.',
+  },
+  {
+    id: 'development',
+    title: 'Development & DevOps',
+    icon: '🛠️',
+    description: 'JSON Explorer, Regex ReDoS Guard, Docker audit, Chmod, Crontab, Diff, and Git memo.',
+  },
+  {
+    id: 'text-data',
+    title: 'Text & Data Utilities',
+    icon: '📝',
+    description: 'Case, ASCII art, NATO, IBAN, Phone parser, Lorem Ipsum, and text statistics.',
+  },
+  {
+    id: 'math-measurement',
+    title: 'Math & Measurement',
+    icon: '📐',
+    description: 'Safe math evaluator, percentage/ETA calculators, chronometer, and benchmarks.',
   },
 ]
 
@@ -76,7 +106,10 @@ export type ToolDefinition = {
   description: string
   category: ToolCategory
   status: ToolStatus
+  runtime: ToolRuntime
   popular?: boolean
+  keywords?: string[]
+  itToolsAliases?: string[]
 }
 
 export const tools: ToolDefinition[] = [
@@ -87,10 +120,13 @@ export const tools: ToolDefinition[] = [
     title: 'QR & Barcode Security Lab',
     icon: '📱',
     description:
-      'Generate, decode, scan, and security-analyze QR codes & barcodes for malicious redirects and leaks.',
+      'Generate, decode, scan (camera/file), Wi-Fi QR codes, and security-analyze payloads for malicious redirects.',
     category: 'qr-barcode',
     status: 'live',
+    runtime: 'browser-hardware',
     popular: true,
+    keywords: ['qr', 'wifi', 'barcode', 'scanner', 'camera', 'totp'],
+    itToolsAliases: ['QR code generator', 'WiFi QR code generator'],
   },
 
   // 🕵️ Secret Scanner
@@ -103,7 +139,9 @@ export const tools: ToolDefinition[] = [
       'Scan code, .env files, and JSON payloads locally for leaked API keys, tokens, and credentials.',
     category: 'secrets',
     status: 'live',
+    runtime: 'browser-only',
     popular: true,
+    keywords: ['secrets', 'api key', 'token', 'env', 'leak'],
   },
 
   // 🔑 TOTP MFA Tool
@@ -116,7 +154,10 @@ export const tools: ToolDefinition[] = [
       'Generate live TOTP 2FA tokens, countdowns, and parse or generate otpauth:// QR codes.',
     category: 'auth',
     status: 'live',
+    runtime: 'browser-only',
     popular: true,
+    keywords: ['otp', '2fa', 'mfa', 'authenticator', 'totp'],
+    itToolsAliases: ['OTP code generator'],
   },
 
   // 🔐 AES & Digital Signatures
@@ -129,7 +170,10 @@ export const tools: ToolDefinition[] = [
       'AES-GCM encryption/decryption and RSA/ECDSA digital message signing and verification.',
     category: 'cryptography',
     status: 'live',
+    runtime: 'browser-only',
     popular: true,
+    keywords: ['encrypt', 'decrypt', 'aes', 'cypher', 'signature', 'ecdsa'],
+    itToolsAliases: ['Encrypt / decrypt text'],
   },
 
   // 🔑 Password Security Analyzer
@@ -142,18 +186,24 @@ export const tools: ToolDefinition[] = [
       'Analyze password entropy, character composition, pattern risk warnings, and bcrypt/PBKDF2 hashes.',
     category: 'auth',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['password', 'strength', 'entropy', 'crack', 'analyzer'],
+    itToolsAliases: ['Password strength analyser'],
   },
 
   // 🌐 URL Security Analyzer
   {
     id: 'url-analyzer',
     path: '/tools/url-analyzer',
-    title: 'URL Security Analyzer',
+    title: 'URL Security Analyzer & Parser',
     icon: '🌐',
     description:
       'Parse URL structures, detect embedded credentials, punycode domain spoofing, and open redirect parameters.',
     category: 'web-security',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['url', 'parser', 'punycode', 'phishing', 'query params'],
+    itToolsAliases: ['URL parser'],
   },
 
   // 📦 File Security Inspector
@@ -164,8 +214,10 @@ export const tools: ToolDefinition[] = [
     icon: '📦',
     description:
       'Multi-hash file verification, checksum matcher, extension vs magic-byte mismatch detector, and entropy visualizer.',
-    category: 'file-encoding',
+    category: 'converters',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['file', 'magic bytes', 'checksum', 'mime', 'entropy'],
   },
 
   // 🔤 Chainable Encoding Lab
@@ -176,8 +228,10 @@ export const tools: ToolDefinition[] = [
     icon: '🔤',
     description:
       'Multi-step pipeline builder for Base64, Base32, Base58, Hex, Binary, URL, HTML, and Unicode conversions.',
-    category: 'file-encoding',
+    category: 'converters',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['pipeline', 'base64', 'base32', 'base58', 'hex', 'binary', 'encoding'],
   },
 
   // 📧 SMTP Security & Mail Tester Studio
@@ -187,10 +241,12 @@ export const tools: ToolDefinition[] = [
     title: 'SMTP Security & Mail Tester Studio',
     icon: '📧',
     description:
-      'Verify Google App Passwords, SMTP credentials, TLS ports, protocol handshake sequences, and terminal diagnostic code snippets.',
+      'Verify SMTP credentials, TLS ports, handshake simulations, CSV mail merge, and live sending via local relay or desktop.',
     category: 'web-security',
     status: 'live',
+    runtime: 'relay-or-desktop',
     popular: true,
+    keywords: ['smtp', 'email', 'mail', 'tls', 'relay', 'gmail'],
   },
 
   // 🔍 JSON Explorer & Diagnostic Lab
@@ -200,22 +256,28 @@ export const tools: ToolDefinition[] = [
     title: 'JSON Explorer & Diagnostic Lab',
     icon: '🔍',
     description:
-      'Validate, auto-repair, traverse tree hierarchy, view object graphs, query JSONPath, generate schemas, and scan for nested leaked secrets.',
-    category: 'file-encoding',
+      'Validate, auto-repair, traverse tree hierarchy, view object graphs, query JSONPath, generate schemas/POJOs, and scan secrets.',
+    category: 'development',
     status: 'live',
+    runtime: 'browser-only',
     popular: true,
+    keywords: ['json', 'viewer', 'tree', 'schema', 'jsonpath', 'pojo', 'dto'],
+    itToolsAliases: ['JSON prettify and format'],
   },
 
   // Existing Tools
   {
     id: 'password',
     path: '/tools/password',
-    title: 'Password Generator',
+    title: 'Password, Token & Bcrypt Studio',
     icon: '🔑',
     description:
-      'Cryptographically strong passwords with customizable character sets.',
+      'Cryptographically strong passwords/tokens, Bcrypt hash/verify, and PBKDF2 key derivation.',
     category: 'auth',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['password', 'token', 'bcrypt', 'pbkdf2', 'salt', 'generator'],
+    itToolsAliases: ['Token generator', 'Bcrypt'],
   },
   {
     id: 'uuid',
@@ -224,8 +286,11 @@ export const tools: ToolDefinition[] = [
     icon: '🆔',
     description:
       'Generate random UUID v4 and timestamp-ordered UUID v7 identifiers securely.',
-    category: 'file-encoding',
+    category: 'cryptography',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['uuid', 'guid', 'v4', 'v7'],
+    itToolsAliases: ['UUIDs generator'],
   },
   {
     id: 'base64',
@@ -234,39 +299,49 @@ export const tools: ToolDefinition[] = [
     icon: '🔤',
     description:
       'Encode, decode, and generate Base32 (RFC 4648 / TOTP 2FA secrets) and Base64 (Standard & URL-safe) keys.',
-    category: 'file-encoding',
+    category: 'converters',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['base64', 'base32', 'base64url', 'totp secret'],
+    itToolsAliases: ['Base64 string encoder/decoder'],
   },
-
-
   {
     id: 'code-beautify',
     path: '/tools/code-beautify',
-    title: 'Code Beautifier',
+    title: 'Code & SQL Beautifier / Minifier',
     icon: '🧹',
-    description: 'Format and minify JSON, XML, HTML, and SQL queries locally.',
-    category: 'file-encoding',
+    description: 'Format and minify JSON, XML, HTML, SQL queries, and inline text locally.',
+    category: 'development',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['sql', 'xml', 'html', 'json', 'minify', 'prettify', 'format'],
+    itToolsAliases: ['SQL prettify and format', 'XML formatter', 'JSON minify'],
   },
   {
     id: 'code-compare',
     path: '/tools/code-compare',
-    title: 'Code Diff & Comparer',
+    title: 'Code & Text Diff Comparer',
     icon: '⚖️',
     description:
-      'Compare two or three codes or texts side-by-side with semantic formatting.',
-    category: 'file-encoding',
+      'Compare two or three codes or texts side-by-side with Myers diff and semantic formatting.',
+    category: 'development',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['diff', 'compare', 'text diff', '3-way'],
+    itToolsAliases: ['Text diff'],
   },
   {
     id: 'hash-generator',
     path: '/tools/hash-generator',
-    title: 'Hash Generator',
+    title: 'Hash & HMAC Generator',
     icon: '🔒',
     description:
-      'Generate secure SHA-256, SHA-512, and MD5 hashes from text or files locally.',
+      'Generate SHA-256, SHA-512, SHA-384, SHA-1, MD5, and HMAC signatures from text or files locally.',
     category: 'cryptography',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['hash', 'sha256', 'sha512', 'md5', 'hmac', 'digest'],
+    itToolsAliases: ['Hash text', 'HMAC generator'],
   },
   {
     id: 'jwt-decoder',
@@ -274,28 +349,37 @@ export const tools: ToolDefinition[] = [
     title: 'JWT Encoder & Decoder',
     icon: '🎫',
     description:
-      'Decode and inspect existing JWTs, or sign new ones with HMAC (HS256/384/512) locally.',
+      'Decode and inspect existing JWTs, verify HMAC/RSA/ECDSA signatures, or sign new tokens locally.',
     category: 'tokens',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['jwt', 'json web token', 'claims', 'hmac', 'jws'],
+    itToolsAliases: ['JWT parser'],
   },
   {
     id: 'url-codec',
     path: '/tools/url-codec',
     title: 'URL Encode / Decode',
-    icon: '🌐',
-    description: 'Encode and decode URLs and components locally.',
+    icon: '🔗',
+    description: 'Encode and decode URLs and query components locally.',
     category: 'web-security',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['url', 'encode', 'decode', 'percent'],
+    itToolsAliases: ['Encode/decode URL-formatted strings'],
   },
   {
     id: 'rsa-generator',
     path: '/tools/rsa-generator',
     title: 'RSA Key Generator',
-    icon: '🔑',
+    icon: '🗝️',
     description:
-      'Generate public/private RSA keys (up to 4096-bit) locally using Web Crypto.',
+      'Generate public/private RSA keys (up to 4096-bit) in PEM format locally using Web Crypto.',
     category: 'cryptography',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['rsa', 'pem', 'keypair', 'public key', 'private key'],
+    itToolsAliases: ['RSA key pair generator'],
   },
   {
     id: 'cert-inspector',
@@ -306,6 +390,8 @@ export const tools: ToolDefinition[] = [
       'Inspect X.509 certificates (Subject, Issuer, Validity, Fingerprint) or generate RSA key pairs.',
     category: 'pki',
     status: 'live',
+    runtime: 'browser-only',
+    keywords: ['x509', 'ssl', 'tls', 'certificate', 'pem', 'san'],
   },
   {
     id: 'passkey',
@@ -316,6 +402,400 @@ export const tools: ToolDefinition[] = [
       'Test WebAuthn FIDO2 Passkey credentials locally, inspect authenticators, and parse clientDataJSON.',
     category: 'auth',
     status: 'live',
+    runtime: 'browser-hardware',
+    keywords: ['webauthn', 'fido2', 'passkey', 'authenticator', 'biometric'],
+  },
+
+  // ── Phase 2: Math, Measurement, Converters & Text ────────────────────────
+  {
+    id: 'math-evaluator',
+    path: '/tools/math-evaluator',
+    title: 'Safe Math Evaluator',
+    icon: '🧮',
+    description:
+      'Evaluate arithmetic, powers, factorials, trig, and logs using a safe recursive-descent parser (no eval).',
+    category: 'math-measurement',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['math', 'calculator', 'expression', 'sqrt', 'trig', 'formula'],
+    itToolsAliases: ['Math evaluator'],
+  },
+  {
+    id: 'calculators',
+    path: '/tools/calculators',
+    title: 'Percentage & Transfer ETA',
+    icon: '📊',
+    description:
+      'Calculate percentage ratios, growth deltas, and file transfer completion times from bandwidth speeds.',
+    category: 'math-measurement',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['percentage', 'eta', 'bandwidth', 'transfer', 'download time'],
+    itToolsAliases: ['Percentage calculator', 'ETA calculator'],
+  },
+  {
+    id: 'unit-converter',
+    path: '/tools/unit-converter',
+    title: 'Temperature & Unit Converter',
+    icon: '🌡️',
+    description:
+      'Simultaneous conversion across Temperature, Data Storage (SI & IEC), Length, Mass, and Speed.',
+    category: 'converters',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['temperature', 'celsius', 'fahrenheit', 'kelvin', 'bytes', 'gib', 'length', 'mass', 'speed'],
+    itToolsAliases: ['Temperature converter'],
+  },
+  {
+    id: 'chronometer',
+    path: '/tools/chronometer',
+    title: 'Chronometer & Benchmark Builder',
+    icon: '⏱️',
+    description:
+      'Precision millisecond stopwatch with lap splits plus statistical latency benchmark analyzer (mean, p95, stddev).',
+    category: 'math-measurement',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['stopwatch', 'timer', 'chronometer', 'benchmark', 'latency', 'p95'],
+    itToolsAliases: ['Chronometer', 'Benchmark builder'],
+  },
+  {
+    id: 'number-base',
+    path: '/tools/number-base',
+    title: 'Integer Base & Roman Converter',
+    icon: '🔢',
+    description:
+      'Arbitrary-precision BigInt base conversion (Base 2–64) and bidirectional Roman numeral converter.',
+    category: 'converters',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['binary', 'hex', 'octal', 'decimal', 'base', 'roman numeral', 'bigint'],
+    itToolsAliases: ['Integer base converter', 'Roman numeral converter'],
+  },
+  {
+    id: 'text-transformer',
+    path: '/tools/text-transformer',
+    title: 'Text Transformer Suite',
+    icon: '✍️',
+    description:
+      'Case converter, URL slugifier, numeronyms, NATO phonetic alphabet, binary, Unicode escapes, and ASCII banners.',
+    category: 'text-data',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['case', 'camelCase', 'snake_case', 'slugify', 'nato', 'binary', 'unicode', 'numeronym', 'ascii art'],
+    itToolsAliases: ['Case converter', 'Slugify string', 'Text to NATO alphabet', 'Text to binary', 'Text to Unicode', 'Numeronym generator', 'ASCII text drawer'],
+  },
+  {
+    id: 'text-inspector',
+    path: '/tools/text-inspector',
+    title: 'Text Stats, PII Redactor & Lorem',
+    icon: '📝',
+    description:
+      'Text metrics & Shannon entropy, smart PII/secret redactor, string obfuscator, Lorem Ipsum, and emoji picker.',
+    category: 'text-data',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['statistics', 'word count', 'entropy', 'lorem ipsum', 'obfuscator', 'redact', 'pii', 'emoji'],
+    itToolsAliases: ['Text statistics', 'Lorem ipsum generator', 'String obfuscator', 'Emoji picker'],
+  },
+
+  // ── Phase 3: Web, Data & Developer Utilities ─────────────────────────────
+  {
+    id: 'web-reference',
+    path: '/tools/web-reference',
+    title: 'HTTP Status, MIME & Keycode Lab',
+    icon: '📚',
+    description:
+      'Searchable HTTP status codes with security tips, MIME upload risk analyzer, and live KeyboardEvent keycode inspector.',
+    category: 'web-security',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['http', 'status code', 'mime', 'content-type', 'keycode', 'keyboard'],
+    itToolsAliases: ['HTTP status codes', 'MIME types', 'Keycode info'],
+  },
+  {
+    id: 'http-auth-meta',
+    path: '/tools/http-auth-meta',
+    title: 'Basic Auth & Security Meta Tags',
+    icon: '🪪',
+    description:
+      'Generate/decode HTTP Basic Auth headers (with plaintext warnings) and Open Graph + CSP/Referrer meta tags.',
+    category: 'web-security',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['basic auth', 'authorization', 'open graph', 'meta tags', 'csp', 'twitter card'],
+    itToolsAliases: ['Basic auth generator', 'Open graph meta generator'],
+  },
+  {
+    id: 'link-ua-decoder',
+    path: '/tools/link-ua-decoder',
+    title: 'SafeLink, Email & UA Decoder',
+    icon: '🧼',
+    description:
+      'Unwrap Outlook SafeLinks / Proofpoint links, strip tracking params, audit emails for homoglyphs, and parse User-Agents.',
+    category: 'web-security',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['safelink', 'outlook', 'proofpoint', 'tracking', 'email normalizer', 'user-agent'],
+    itToolsAliases: ['Safelink decoder', 'Email normalizer', 'User-agent parser'],
+  },
+  {
+    id: 'html-markdown',
+    path: '/tools/html-markdown',
+    title: 'HTML Entities, Markdown & XSS Guard',
+    icon: '🧹',
+    description:
+      'HTML entity encoder/decoder, Markdown → HTML converter, and XSS HTML sanitizer stripping scripts and event handlers.',
+    category: 'web-security',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['html entities', 'markdown', 'wysiwyg', 'xss', 'sanitize', 'html'],
+    itToolsAliases: ['HTML entities', 'Markdown to HTML', 'HTML WYSIWYG editor'],
+  },
+  {
+    id: 'iban-phone',
+    path: '/tools/iban-phone',
+    title: 'IBAN Validator & Phone Parser',
+    icon: '🏦',
+    description:
+      'Validate IBAN numbers via ISO 7064 MOD-97 checksums and parse E.164 phone numbers with optional PII masking.',
+    category: 'text-data',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['iban', 'bank', 'bban', 'phone', 'e164', 'country code'],
+    itToolsAliases: ['IBAN validator and parser', 'Phone parser and formatter'],
+  },
+  {
+    id: 'chmod-ports',
+    path: '/tools/chmod-ports',
+    title: 'Chmod Calculator & Port Studio',
+    icon: '🔒',
+    description:
+      'Unix chmod octal/symbolic permission builder with security risk audit plus random ephemeral port generator.',
+    category: 'development',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['chmod', 'permissions', '755', '777', 'suid', 'port', 'ephemeral'],
+    itToolsAliases: ['Chmod calculator', 'Random port generator'],
+  },
+  {
+    id: 'cron-list',
+    path: '/tools/cron-list',
+    title: 'Crontab Builder & List Converter',
+    icon: '🗓️',
+    description:
+      'Parse cron schedules with upcoming UTC run times and deduplicate, sort, trim, and wrap text lists.',
+    category: 'development',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['cron', 'crontab', 'schedule', 'list', 'deduplicate', 'sort'],
+    itToolsAliases: ['Crontab generator', 'List converter'],
+  },
+  {
+    id: 'git-memo',
+    path: '/tools/git-memo',
+    title: 'Git Security & Command Memo',
+    icon: '🌿',
+    description:
+      'Searchable Git cheatsheet covering SSH commit signing, secret history purging, rebase, and reflog recovery.',
+    category: 'development',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['git', 'cheatsheet', 'memo', 'gpg', 'signing', 'filter-repo', 'reflog'],
+    itToolsAliases: ['Git cheatsheet'],
+  },
+
+  // ── Phase 4: Structured Data, Color, Regex, Docker, Media & Crypto ───────
+  {
+    id: 'datetime-converter',
+    path: '/tools/datetime-converter',
+    title: 'Date-Time & Epoch Converter',
+    icon: '📅',
+    description:
+      'Convert Unix timestamps (s/ms), ISO 8601, RFC 2822, local time, Excel serial dates, and relative deltas.',
+    category: 'converters',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['date', 'time', 'unix', 'epoch', 'timestamp', 'iso', 'excel'],
+    itToolsAliases: ['Date-time converter'],
+  },
+  {
+    id: 'color-converter',
+    path: '/tools/color-converter',
+    title: 'Color & WCAG Contrast Studio',
+    icon: '🎨',
+    description:
+      'Convert colors across HEX, RGB, HSL, and CMYK, and verify WCAG 2.1 AA/AAA text contrast ratios.',
+    category: 'converters',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['color', 'hex', 'rgb', 'hsl', 'cmyk', 'wcag', 'contrast'],
+    itToolsAliases: ['Color converter'],
+  },
+  {
+    id: 'base64-file',
+    path: '/tools/base64-file',
+    title: 'Base64 File & Data URI Studio',
+    icon: '📎',
+    description:
+      'Convert files into Base64 strings or Data URIs locally, or reconstruct downloadable files from Base64.',
+    category: 'converters',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['base64', 'file', 'data uri', 'download', 'attachment'],
+    itToolsAliases: ['Base64 file converter'],
+  },
+  {
+    id: 'data-converter',
+    path: '/tools/data-converter',
+    title: 'JSON / YAML / TOML / XML / CSV & Diff',
+    icon: '🔄',
+    description:
+      'Convert between JSON, YAML, TOML, XML, and CSV (with CSV formula-injection protection) plus structural JSON diff.',
+    category: 'converters',
+    status: 'live',
+    runtime: 'browser-only',
+    popular: true,
+    keywords: ['yaml', 'toml', 'xml', 'csv', 'json', 'json diff', 'yaml viewer'],
+    itToolsAliases: [
+      'YAML to JSON',
+      'JSON to YAML',
+      'YAML to TOML',
+      'JSON to TOML',
+      'TOML to JSON',
+      'TOML to YAML',
+      'XML to JSON',
+      'JSON to XML',
+      'JSON to CSV',
+      'YAML viewer',
+      'JSON diff',
+    ],
+  },
+  {
+    id: 'regex-tester',
+    path: '/tools/regex-tester',
+    title: 'Regex Tester & ReDoS Guard',
+    icon: '🧪',
+    description:
+      'Test regular expressions with named groups, cheatsheet reference, and static ReDoS backtracking risk detection.',
+    category: 'development',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['regex', 'regexp', 'redos', 'backtracking', 'cheatsheet', 'match'],
+    itToolsAliases: ['Regex tester', 'Regex cheatsheet'],
+  },
+  {
+    id: 'docker-compose',
+    path: '/tools/docker-compose',
+    title: 'Docker Run → Compose & Audit',
+    icon: '🐳',
+    description:
+      'Convert docker run CLI commands to compose.yml and flag --privileged, docker.sock, and secret exposure risks.',
+    category: 'development',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['docker', 'compose', 'container', 'privileged', 'yaml'],
+    itToolsAliases: ['Docker run to Docker compose converter'],
+  },
+  {
+    id: 'svg-studio',
+    path: '/tools/svg-studio',
+    title: 'SVG Placeholder & XSS Sanitizer',
+    icon: '🖼️',
+    description:
+      'Generate customizable SVG placeholders or sanitize untrusted SVGs by stripping scripts and inline events.',
+    category: 'qr-barcode',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['svg', 'placeholder', 'xss', 'sanitize', 'image'],
+    itToolsAliases: ['SVG placeholder generator'],
+  },
+  {
+    id: 'ulid-bip39',
+    path: '/tools/ulid-bip39',
+    title: 'ULID & BIP39 Seed Studio',
+    icon: '🌱',
+    description:
+      'Generate Crockford Base32 ULIDs with timestamp decoding, and official BIP-0039 mnemonic phrases & seeds.',
+    category: 'cryptography',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['ulid', 'bip39', 'mnemonic', 'seed', 'passphrase', 'wallet'],
+    itToolsAliases: ['ULID generator', 'BIP39 passphrase generator'],
+  },
+  {
+    id: 'pdf-inspector',
+    path: '/tools/pdf-inspector',
+    title: 'PDF Signature & Threat Inspector',
+    icon: '📄',
+    description:
+      'Inspect PDF PKCS#7/CAdES digital signature dictionaries (/ByteRange) and flag embedded JavaScript or /OpenAction.',
+    category: 'pki',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['pdf', 'signature', 'pkcs7', 'javascript', 'malware', 'metadata'],
+    itToolsAliases: ['PDF signature checker'],
+  },
+
+  // ── Phase 5: Network, Hardware & Non-Browser Tools ───────────────────────
+  {
+    id: 'network-suite',
+    path: '/tools/network-suite',
+    title: 'IPv4 / IPv6 & MAC Network Suite',
+    icon: '🌐',
+    description:
+      'IPv4 CIDR subnet calculator, IP format converter, range expander, RFC 4193 IPv6 ULA, and MAC generator / offline OUI lookup.',
+    category: 'network',
+    status: 'live',
+    runtime: 'browser-only',
+    popular: true,
+    keywords: ['ipv4', 'subnet', 'cidr', 'ipv6', 'ula', 'mac address', 'oui', 'range'],
+    itToolsAliases: [
+      'IPv4 subnet calculator',
+      'IPv4 address converter',
+      'IPv4 range expander',
+      'IPv6 ULA generator',
+      'MAC address generator',
+      'MAC address lookup',
+    ],
+  },
+  {
+    id: 'device-info',
+    path: '/tools/device-info',
+    title: 'Device & Browser Security Info',
+    icon: '💻',
+    description:
+      'Inspect navigator, screen/DPR, CPU cores, timezone, WebCrypto, WebAuthn, and browser fingerprinting exposure.',
+    category: 'web-security',
+    status: 'live',
+    runtime: 'browser-hardware',
+    keywords: ['device', 'screen', 'fingerprint', 'navigator', 'hardware'],
+    itToolsAliases: ['Device information'],
+  },
+  {
+    id: 'camera-recorder',
+    path: '/tools/camera-recorder',
+    title: 'Camera Snapshot & Media Lab',
+    icon: '📷',
+    description:
+      'Preview webcam streams locally and capture EXIF-stripped PNG snapshots without uploading anything.',
+    category: 'qr-barcode',
+    status: 'live',
+    runtime: 'browser-hardware',
+    keywords: ['camera', 'webcam', 'snapshot', 'media', 'video', 'exif'],
+    itToolsAliases: ['Camera recorder'],
+  },
+  {
+    id: 'network-diagnostics',
+    path: '/tools/network-diagnostics',
+    title: 'Live DNS & TCP Port Diagnostics',
+    icon: '📡',
+    description:
+      'Resolve hostnames via system DNS and probe TCP port reachability (requires Tauri Desktop app or local Node relay).',
+    category: 'network',
+    status: 'live',
+    runtime: 'relay-or-desktop',
+    keywords: ['dns', 'port check', 'tcp', 'ping', 'socket', 'diagnostics'],
   },
 ]
 
@@ -325,4 +805,14 @@ export function getToolById(id: string): ToolDefinition | undefined {
 
 export function getCategoryById(id: ToolCategory): CategoryDefinition | undefined {
   return categories.find((cat) => cat.id === id)
+}
+
+export function matchesToolSearch(tool: ToolDefinition, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  if (tool.title.toLowerCase().includes(q)) return true
+  if (tool.description.toLowerCase().includes(q)) return true
+  if (tool.keywords?.some((k) => k.toLowerCase().includes(q))) return true
+  if (tool.itToolsAliases?.some((a) => a.toLowerCase().includes(q))) return true
+  return false
 }

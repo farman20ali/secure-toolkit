@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import QRCode from 'qrcode'
-import JsBarcode from 'jsbarcode'
 import { CopyButton } from '../../components/CopyButton'
 import {
   analyzeQrSecurity,
@@ -12,7 +11,6 @@ import {
   buildSmsQrPayload,
   buildCryptoQrPayload,
 } from './qr-barcode-logic'
-import { scanBarcodeFromImage, scanCameraFrame } from './barcode-scanner-engine'
 
 export default function QrBarcodeTool() {
   const [activeTab, setActiveTab] = useState<'qr-studio' | 'qr-scan' | 'barcode' | 'batch'>('qr-studio')
@@ -524,6 +522,7 @@ export default function QrBarcodeTool() {
     setIsScanning(true)
 
     try {
+      const { scanBarcodeFromImage } = await import('./barcode-scanner-engine')
       const res = await scanBarcodeFromImage(file)
       setScannedText(res.text)
       setScannedFormat(res.format)
@@ -617,6 +616,7 @@ export default function QrBarcodeTool() {
         if (!isLoopRunning || !videoRef.current) return
 
         try {
+          const { scanCameraFrame } = await import('./barcode-scanner-engine')
           const result = await scanCameraFrame(videoRef.current)
           if (result && isLoopRunning) {
             setScannedText(result.text)
@@ -672,19 +672,30 @@ export default function QrBarcodeTool() {
   const barcodeSvgRef = useRef<SVGSVGElement | null>(null)
 
   useEffect(() => {
+    let cancelled = false
     if (activeTab === 'barcode' && barcodeSvgRef.current && barcodeValue) {
-      try {
-        JsBarcode(barcodeSvgRef.current, barcodeValue, {
-          format: barcodeFormat,
-          width: barcodeWidth,
-          height: barcodeHeight,
-          displayValue: barcodeDisplayValue,
-          background: barcodeBgColor,
-          lineColor: barcodeLineColor,
+      import('jsbarcode')
+        .then(({ default: JsBarcode }) => {
+          if (cancelled || !barcodeSvgRef.current) return
+          try {
+            JsBarcode(barcodeSvgRef.current, barcodeValue, {
+              format: barcodeFormat,
+              width: barcodeWidth,
+              height: barcodeHeight,
+              displayValue: barcodeDisplayValue,
+              background: barcodeBgColor,
+              lineColor: barcodeLineColor,
+            })
+          } catch {
+            // invalid barcode value
+          }
         })
-      } catch {
-        // invalid barcode value
-      }
+        .catch(() => {
+          // failed to load jsbarcode chunk
+        })
+    }
+    return () => {
+      cancelled = true
     }
   }, [activeTab, barcodeFormat, barcodeValue, barcodeLineColor, barcodeBgColor, barcodeHeight, barcodeWidth, barcodeDisplayValue])
 
