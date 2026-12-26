@@ -4,13 +4,31 @@ export default function CameraRecorderTool() {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [active, setActive] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [recordSeconds, setRecordSeconds] = useState(0)
+  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null)
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
 
+  const stopRecording = () => {
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop()
+    }
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    setRecording(false)
+  }
+
   const stopCamera = () => {
+    stopRecording()
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
     if (videoRef.current) videoRef.current.srcObject = null
@@ -18,7 +36,10 @@ export default function CameraRecorderTool() {
   }
 
   useEffect(() => {
-    return () => stopCamera()
+    return () => {
+      stopCamera()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const startCamera = async () => {
@@ -41,6 +62,41 @@ export default function CameraRecorderTool() {
     }
   }
 
+  const startRecording = () => {
+    if (!streamRef.current || typeof MediaRecorder === 'undefined') {
+      setError('MediaRecorder API is unavailable in this browser.')
+      return
+    }
+    setError(null)
+    if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl)
+    setRecordedVideoUrl(null)
+    chunksRef.current = []
+
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : MediaRecorder.isTypeSupported('video/webm')
+        ? 'video/webm'
+        : ''
+
+    const recorder = mimeType
+      ? new MediaRecorder(streamRef.current, { mimeType })
+      : new MediaRecorder(streamRef.current)
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunksRef.current.push(ev.data)
+    }
+    recorder.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: mimeType || 'video/webm' })
+      setRecordedVideoUrl(URL.createObjectURL(blob))
+    }
+
+    recorderRef.current = recorder
+    recorder.start(250)
+    setRecordSeconds(0)
+    setRecording(true)
+    timerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000)
+  }
+
   const takeSnapshot = () => {
     const video = videoRef.current
     const canvas = canvasRef.current
@@ -50,7 +106,6 @@ export default function CameraRecorderTool() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-    // Canvas export strips EXIF/GPS metadata automatically
     setSnapshotUrl(canvas.toDataURL('image/png'))
   }
 
@@ -59,14 +114,14 @@ export default function CameraRecorderTool() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-zinc-50 flex items-center gap-2">
           <span>📷</span>
-          <span>Camera Snapshot &amp; Media Device Lab</span>
+          <span>Camera Recorder &amp; Snapshot Lab</span>
         </h1>
         <p className="text-sm text-slate-600 dark:text-zinc-400">
-          Test webcam streams locally and capture EXIF-free PNG snapshots via canvas re-encoding (no data leaves your device).
+          Preview webcam streams locally, record WebM video clips, and capture EXIF-stripped PNG snapshots without uploading anything.
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {!active ? (
           <button
             type="button"
@@ -84,6 +139,23 @@ export default function CameraRecorderTool() {
             >
               Capture Clean PNG Snapshot
             </button>
+            {!recording ? (
+              <button
+                type="button"
+                onClick={startRecording}
+                className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-5 py-2.5 text-xs font-bold text-amber-700 dark:text-amber-300"
+              >
+                ⏺ Start Video Recording
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={stopRecording}
+                className="rounded-xl border border-red-500/50 bg-red-500/15 px-5 py-2.5 text-xs font-bold text-red-600 dark:text-red-300 animate-pulse"
+              >
+                ⏹ Stop Recording ({recordSeconds}s)
+              </button>
+            )}
             <button
               type="button"
               onClick={stopCamera}
@@ -123,6 +195,22 @@ export default function CameraRecorderTool() {
           )}
         </div>
       </div>
+
+      {recordedVideoUrl && (
+        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase text-slate-500">Recorded Video Clip (WebM)</span>
+            <a
+              href={recordedVideoUrl}
+              download="camera-recording.webm"
+              className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white"
+            >
+              Download WebM Video
+            </a>
+          </div>
+          <video src={recordedVideoUrl} controls className="w-full max-h-80 rounded-xl border border-slate-200 dark:border-zinc-800 bg-black" />
+        </div>
+      )}
 
       <canvas ref={canvasRef} className="hidden" />
 

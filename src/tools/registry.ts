@@ -308,14 +308,14 @@ export const tools: ToolDefinition[] = [
   {
     id: 'code-beautify',
     path: '/tools/code-beautify',
-    title: 'Code & SQL Beautifier / Minifier',
+    title: 'Code, YAML & SQL Beautifier',
     icon: '🧹',
-    description: 'Format and minify JSON, XML, HTML, SQL queries, and inline text locally.',
+    description: 'Format and minify JSON, YAML, XML, HTML, SQL queries, and inline text locally.',
     category: 'development',
     status: 'live',
     runtime: 'browser-only',
-    keywords: ['sql', 'xml', 'html', 'json', 'minify', 'prettify', 'format'],
-    itToolsAliases: ['SQL prettify and format', 'XML formatter', 'JSON minify'],
+    keywords: ['sql', 'yaml', 'xml', 'html', 'json', 'minify', 'prettify', 'format'],
+    itToolsAliases: ['SQL prettify and format', 'XML formatter', 'YAML viewer', 'JSON minify'],
   },
   {
     id: 'code-compare',
@@ -336,11 +336,11 @@ export const tools: ToolDefinition[] = [
     title: 'Hash & HMAC Generator',
     icon: '🔒',
     description:
-      'Generate SHA-256, SHA-512, SHA-384, SHA-1, MD5, and HMAC signatures from text or files locally.',
+      'Generate SHA-256, SHA-512, SHA-384, SHA-224, SHA3-256/512, RIPEMD-160, SHA-1, MD5, and HMAC signatures locally.',
     category: 'cryptography',
     status: 'live',
     runtime: 'browser-only',
-    keywords: ['hash', 'sha256', 'sha512', 'md5', 'hmac', 'digest'],
+    keywords: ['hash', 'sha256', 'sha512', 'sha224', 'sha3', 'ripemd160', 'md5', 'hmac', 'digest'],
     itToolsAliases: ['Hash text', 'HMAC generator'],
   },
   {
@@ -542,14 +542,14 @@ export const tools: ToolDefinition[] = [
   {
     id: 'html-markdown',
     path: '/tools/html-markdown',
-    title: 'HTML Entities, Markdown & XSS Guard',
+    title: 'HTML, Markdown, WYSIWYG & XSS Guard',
     icon: '🧹',
     description:
-      'HTML entity encoder/decoder, Markdown → HTML converter, and XSS HTML sanitizer stripping scripts and event handlers.',
+      'HTML entity codec, Markdown → HTML, rich HTML WYSIWYG editor, and XSS sanitizer stripping scripts and inline events.',
     category: 'web-security',
     status: 'live',
     runtime: 'browser-only',
-    keywords: ['html entities', 'markdown', 'wysiwyg', 'xss', 'sanitize', 'html'],
+    keywords: ['html entities', 'markdown', 'wysiwyg', 'xss', 'sanitize', 'html', 'rich text'],
     itToolsAliases: ['HTML entities', 'Markdown to HTML', 'HTML WYSIWYG editor'],
   },
   {
@@ -775,14 +775,14 @@ export const tools: ToolDefinition[] = [
   {
     id: 'camera-recorder',
     path: '/tools/camera-recorder',
-    title: 'Camera Snapshot & Media Lab',
+    title: 'Camera Recorder & Snapshot Lab',
     icon: '📷',
     description:
-      'Preview webcam streams locally and capture EXIF-stripped PNG snapshots without uploading anything.',
+      'Preview webcam streams locally, record WebM video clips, and capture EXIF-stripped PNG snapshots without uploading.',
     category: 'qr-barcode',
     status: 'live',
     runtime: 'browser-hardware',
-    keywords: ['camera', 'webcam', 'snapshot', 'media', 'video', 'exif'],
+    keywords: ['camera', 'webcam', 'video', 'recorder', 'snapshot', 'media', 'exif'],
     itToolsAliases: ['Camera recorder'],
   },
   {

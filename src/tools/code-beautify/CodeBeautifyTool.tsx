@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { dump as yamlDump, load as yamlLoad } from 'js-yaml'
 import { CopyButton } from '../../components/CopyButton'
 import { autoRepairJson } from '../json-explorer/json-explorer.logic'
 
-type FormatLang = 'json' | 'xml' | 'html' | 'sql' | 'text'
+type FormatLang = 'json' | 'yaml' | 'xml' | 'html' | 'sql' | 'text'
 type TabSize = '2' | '4' | 'tab'
 
 // Helper to format XML/HTML
@@ -121,6 +122,22 @@ function formatJsonString(code: string, indentChar: string, isMinify = false): {
   }
 }
 
+// Helper to format YAML
+function formatYamlString(code: string, indentChar: string, isMinify = false): { formatted: string; error: string | null } {
+  try {
+    if (!code.trim()) return { formatted: '', error: null }
+    const parsed = yamlLoad(code)
+    if (isMinify) {
+      return { formatted: JSON.stringify(parsed), error: null }
+    }
+    const indent = indentChar === '\t' ? 2 : Math.max(2, indentChar.length)
+    return { formatted: yamlDump(parsed, { indent, sortKeys: false, noRefs: true }), error: null }
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    return { formatted: '', error: `YAML Syntax Error: ${msg}` }
+  }
+}
+
 // Helper to format plain text / make text in line
 function formatTextString(code: string, isMinify = false): { formatted: string; error: string | null } {
   try {
@@ -168,6 +185,9 @@ export default function CodeBeautifyTool() {
     switch (currentLang) {
       case 'json':
         result = formatJsonString(rawInput, indentStr, currentMinify)
+        break
+      case 'yaml':
+        result = formatYamlString(rawInput, indentStr, currentMinify)
         break
       case 'xml':
       case 'html':
@@ -254,7 +274,7 @@ export default function CodeBeautifyTool() {
       {/* Control Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
         <div className="flex flex-wrap gap-2">
-          {(['json', 'xml', 'html', 'sql', 'text'] as FormatLang[]).map((l) => (
+          {(['json', 'yaml', 'xml', 'html', 'sql', 'text'] as FormatLang[]).map((l) => (
             <button
               key={l}
               type="button"

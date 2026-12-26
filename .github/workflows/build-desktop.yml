@@ -6,6 +6,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   build-tauri:
     strategy:
@@ -41,8 +44,27 @@ jobs:
       - run: npm run lint
       - run: npm run test
 
-      - uses: tauri-apps/tauri-action@v0
+      - name: Build Tauri Desktop & Attach to Release on Tag
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: 'Secure Toolkit ${{ github.ref_name }}'
+          releaseBody: 'Desktop installers (.exe / .msi / .dmg / .AppImage / .deb) built automatically by GitHub Actions.'
+          releaseDraft: false
+          prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Upload Desktop Bundles as Workflow Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-bundles-${{ matrix.platform }}
+          path: |
+            src-tauri/target/release/bundle/**/*.exe
+            src-tauri/target/release/bundle/**/*.msi
+            src-tauri/target/release/bundle/**/*.dmg
+            src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/*.deb
+            src-tauri/target/release/bundle/**/*.rpm
+          if-no-files-found: warn

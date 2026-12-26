@@ -16,21 +16,12 @@ export function HomePage() {
     return matchesCategory && matchesRuntime && matchesSearch
   })
 
-  const nonBrowserCount = tools.filter((t) => t.runtime === 'relay-or-desktop').length
-
   return (
     <div className="space-y-8">
       {/* Hero Header */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            {inDesktop ? '🖥️ Tauri Desktop + Native Security Lab' : '🛡️ Privacy-First Security & IT Utilities'}
-          </div>
-          {nonBrowserCount > 0 && (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
-              ⚠️ {nonBrowserCount} network tools labeled Relay / Desktop (not browser-only)
-            </div>
-          )}
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          {inDesktop ? '🖥️ Tauri Desktop + Native Security Lab' : '🛡️ Privacy-First Security & IT Utilities'}
         </div>
 
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
