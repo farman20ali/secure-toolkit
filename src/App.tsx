@@ -58,6 +58,7 @@ const toolComponents: Record<string, LazyExoticComponent<ComponentType>> = {
   'network-suite': lazy(() => import('./tools/network-suite/NetworkSuiteTool')),
   'device-info': lazy(() => import('./tools/device-info/DeviceInfoTool')),
   'camera-recorder': lazy(() => import('./tools/camera-recorder/CameraRecorderTool')),
+  'data-faker': lazy(() => import('./tools/data-faker/DataFakerTool')),
   'network-diagnostics': lazy(() => import('./tools/network-diagnostics/NetworkDiagnosticsTool')),
 }
 

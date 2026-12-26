@@ -91,9 +91,10 @@ export default function HtmlMarkdownTool() {
   const [mdViewMode, setMdViewMode] = useState<'split' | 'editor' | 'preview'>('split')
   const [mdOutputTab, setMdOutputTab] = useState<'rendered' | 'html-source'>('rendered')
 
-  // Tab 2: HTML Live Preview
+  // Tab 2: HTML / SVG Live Preview (with explicit confirmation when unsafe content is detected)
   const [htmlPreviewInput, setHtmlPreviewInput] = useState(HTML_PREVIEW_SNIPPETS[0]!.html)
   const [htmlPreviewMode, setHtmlPreviewMode] = useState<'sanitized-dom' | 'sandboxed-iframe'>('sanitized-dom')
+  const [insistUnsafeHtml, setInsistUnsafeHtml] = useState(false)
 
   // Tab 3: Rich HTML WYSIWYG Editor
   const wysiwygRef = useRef<HTMLDivElement | null>(null)
@@ -448,7 +449,10 @@ export default function HtmlMarkdownTool() {
                 <button
                   key={sn.label}
                   type="button"
-                  onClick={() => setHtmlPreviewInput(sn.html)}
+                  onClick={() => {
+                    setHtmlPreviewInput(sn.html)
+                    setInsistUnsafeHtml(false)
+                  }}
                   className="rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1 font-semibold hover:border-emerald-500"
                 >
                   {sn.label}
@@ -478,11 +482,14 @@ export default function HtmlMarkdownTool() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-2 min-w-0">
-              <span className="text-xs font-bold uppercase text-slate-500">HTML Source Input</span>
+              <span className="text-xs font-bold uppercase text-slate-500">HTML / Inline SVG Source Input</span>
               <textarea
                 rows={14}
                 value={htmlPreviewInput}
-                onChange={(e) => setHtmlPreviewInput(e.target.value)}
+                onChange={(e) => {
+                  setHtmlPreviewInput(e.target.value)
+                  setInsistUnsafeHtml(false)
+                }}
                 className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-4 font-mono text-xs"
               />
             </div>
@@ -490,7 +497,7 @@ export default function HtmlMarkdownTool() {
             <div className="space-y-2 min-w-0">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase text-slate-500">
-                  Rendered Preview ({htmlPreviewMode === 'sandboxed-iframe' ? 'iframe sandbox=""' : 'DOM allowlist'})
+                  Rendered Preview ({htmlPreviewMode === 'sandboxed-iframe' ? 'iframe sandbox=""' : 'Safe DOM allowlist'})
                 </span>
                 <button
                   type="button"
@@ -505,13 +512,48 @@ export default function HtmlMarkdownTool() {
                 </button>
               </div>
 
-              {htmlPreviewMode === 'sandboxed-iframe' ? (
-                <iframe
-                  title="Sandboxed HTML Live Preview"
-                  sandbox=""
-                  srcDoc={htmlPreviewInput}
-                  className="h-80 w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white"
-                />
+              {htmlPreviewMode === 'sandboxed-iframe' && htmlPreviewSanitized.removedWarnings.length > 0 && !insistUnsafeHtml ? (
+                <div className="h-80 flex flex-col justify-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-5 text-xs text-amber-900 dark:text-amber-200">
+                  <div className="font-bold text-sm">⚠️ Security Warning: Unsafe HTML/SVG Detected</div>
+                  <p>
+                    This markup contains active or disallowed vectors that were stripped by the Safe Preview:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
+                    {htmlPreviewSanitized.removedWarnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setHtmlPreviewMode('sanitized-dom')}
+                      className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white"
+                    >
+                      Use Safe Sanitized Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInsistUnsafeHtml(true)}
+                      className="rounded-lg border border-rose-500/50 bg-rose-500/10 px-3 py-1.5 font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
+                    >
+                      I Insist — Render Original Preview Anyway
+                    </button>
+                  </div>
+                </div>
+              ) : htmlPreviewMode === 'sandboxed-iframe' ? (
+                <div className="space-y-2">
+                  {insistUnsafeHtml && htmlPreviewSanitized.removedWarnings.length > 0 && (
+                    <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                      🚨 Force-rendering unverified original markup inside an isolated <code>sandbox=&quot;&quot;</code> frame as requested. Do NOT deploy raw unsanitized markup to production!
+                    </div>
+                  )}
+                  <iframe
+                    title="Sandboxed HTML Live Preview"
+                    sandbox=""
+                    srcDoc={htmlPreviewInput}
+                    className="h-80 w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white"
+                  />
+                </div>
               ) : (
                 <div
                   className={`h-80 overflow-auto rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-4 text-sm ${markdownPreviewStyles}`}
@@ -522,10 +564,21 @@ export default function HtmlMarkdownTool() {
           </div>
 
           {htmlPreviewSanitized.removedWarnings.length > 0 && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-1">
-              {htmlPreviewSanitized.removedWarnings.map((w, idx) => (
-                <div key={idx}>🛡️ {w}</div>
-              ))}
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-2">
+              <div className="space-y-1">
+                {htmlPreviewSanitized.removedWarnings.map((w, idx) => (
+                  <div key={idx}>🛡️ {w}</div>
+                ))}
+              </div>
+              {htmlPreviewMode === 'sanitized-dom' && (
+                <button
+                  type="button"
+                  onClick={() => setHtmlPreviewMode('sandboxed-iframe')}
+                  className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold hover:bg-amber-500/20"
+                >
+                  Inspect Unsanitized Original in Isolated Sandbox →
+                </button>
+              )}
             </div>
           )}
         </div>

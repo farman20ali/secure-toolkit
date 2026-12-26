@@ -10,6 +10,8 @@ interface SymbolEntry {
   category: string
   latex: string
   evalTemplate?: string
+  explanation: string
+  example: string
 }
 
 const EVAL_TEMPLATE_MAP: Record<string, string> = {
@@ -102,7 +104,9 @@ export default function MathEvaluatorTool() {
         s.name.toLowerCase().includes(q) ||
         s.char.toLowerCase().includes(q) ||
         s.latex.toLowerCase().includes(q) ||
-        s.category.toLowerCase().includes(q)
+        s.category.toLowerCase().includes(q) ||
+        s.explanation.toLowerCase().includes(q) ||
+        s.example.toLowerCase().includes(q)
       )
     })
   }, [symbolQuery, symbolCategory])
@@ -288,18 +292,27 @@ export default function MathEvaluatorTool() {
               {filteredSymbols.map((sym) => (
                 <div
                   key={`${sym.category}-${sym.name}-${sym.char}`}
-                  className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5"
+                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                        {sym.char}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 dark:text-zinc-100 truncate">{sym.name}</div>
-                        <div className="text-[10px] text-slate-500 truncate">{sym.category}</div>
-                        <div className="font-mono text-[10px] text-slate-500 truncate">LaTeX: {sym.latex}</div>
-                      </div>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span
+                      className={`flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-mono font-bold text-emerald-600 dark:text-emerald-400 ${
+                        sym.char.length > 2 ? 'min-w-[3.25rem] px-2 text-xs' : 'w-10 text-xl'
+                      }`}
+                    >
+                      {sym.char}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-slate-900 dark:text-zinc-100 break-words">{sym.name}</div>
+                      <div className="text-[10px] text-slate-500">{sym.category}</div>
+                      <div className="font-mono text-[10px] text-slate-500 truncate">LaTeX: {sym.latex}</div>
+                    </div>
+                  </div>
+                  <div className="space-y-1 text-[11px] leading-snug">
+                    <p className="text-slate-600 dark:text-zinc-400">{sym.explanation}</p>
+                    <div className="rounded-md border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2 py-1 font-mono text-[10px] text-sky-700 dark:text-sky-300 break-words">
+                      <span className="font-sans font-semibold text-slate-400">Ex: </span>
+                      {sym.example}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">

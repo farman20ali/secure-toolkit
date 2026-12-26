@@ -18,10 +18,18 @@ describe('link-ua-decoder.logic', () => {
     expect(spoof.warnings.length).toBeGreaterThan(0)
   })
 
-  it('parses User-Agent strings', () => {
+  it('parses User-Agent strings and detects Client Hints spoof mismatch', () => {
     const ua = parseUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36')
     expect(ua.browser).toContain('Chrome')
+    expect(ua.engine).toContain('Blink')
     expect(ua.os).toContain('Windows')
     expect(ua.isBot).toBe(false)
+
+    const mismatch = parseUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0', {
+      brands: [{ brand: 'Google Chrome', version: '131' }],
+      platform: 'Windows',
+    })
+    expect(mismatch.clientHintBrowser).toBe('Google Chrome 131')
+    expect(mismatch.spoofWarning).toContain('Google Chrome 131')
   })
 })

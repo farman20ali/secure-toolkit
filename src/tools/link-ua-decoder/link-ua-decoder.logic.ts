@@ -99,51 +99,110 @@ export function normalizeAndAuditEmail(email: string): NormalizedEmailResult {
   }
 }
 
+export interface UserAgentClientHintBrand {
+  brand: string
+  version: string
+}
+
+export interface UserAgentClientHintsInput {
+  brands?: UserAgentClientHintBrand[]
+  platform?: string
+  mobile?: boolean
+  isBrave?: boolean
+}
+
 export interface ParsedUserAgent {
   browser: string
   os: string
   deviceType: 'Mobile' | 'Tablet' | 'Desktop' | 'Bot / CLI'
   engine: string
   isBot: boolean
+  clientHintBrowser?: string
+  spoofWarning?: string
 }
 
-export function parseUserAgent(ua: string): ParsedUserAgent {
+function resolveClientHintBrowser(hints?: UserAgentClientHintsInput): string | undefined {
+  if (!hints?.brands?.length) return undefined
+  if (hints.isBrave) {
+    const cr = hints.brands.find((b) => /Chromium/i.test(b.brand))
+    return cr ? `Brave (Chromium ${cr.version})` : 'Brave'
+  }
+  const preferred = hints.brands.find(
+    (b) => !/Not[_\sA-Za-z/;:-]*Brand/i.test(b.brand) && !/^Chromium$/i.test(b.brand),
+  )
+  const target = preferred ?? hints.brands.find((b) => !/Not[_\sA-Za-z/;:-]*Brand/i.test(b.brand))
+  return target ? `${target.brand} ${target.version}`.trim() : undefined
+}
+
+export function parseUserAgent(ua: string, clientHints?: UserAgentClientHintsInput): ParsedUserAgent {
   const s = ua.trim()
   const isBot = /bot|crawl|spider|curl|wget|python-requests|postman|headless/i.test(s)
 
   let browser = 'Unknown'
-  const edg = s.match(/Edg\/([\d.]+)/)
-  const opr = s.match(/OPR\/([\d.]+)/)
-  const chrome = s.match(/Chrome\/([\d.]+)/)
-  const firefox = s.match(/Firefox\/([\d.]+)/)
-  const safari = s.match(/Version\/([\d.]+).*Safari/)
+  const edg = s.match(/\b(?:Edg|EdgA|EdgiOS)\/([\d.]+)/)
+  const opr = s.match(/\b(?:OPR|OPiOS)\/([\d.]+)/)
+  const samsung = s.match(/\bSamsungBrowser\/([\d.]+)/)
+  const vivaldi = s.match(/\bVivaldi\/([\d.]+)/)
+  const firefox = s.match(/\b(?:Firefox|FxiOS)\/([\d.]+)/)
+  const chrome = s.match(/\b(?:Chrome|CriOS|Chromium)\/([\d.]+)/)
+  const safari = s.match(/\bVersion\/([\d.]+).*Safari\//)
   const curl = s.match(/curl\/([\d.]+)/i)
+
   if (edg) browser = `Microsoft Edge ${edg[1]}`
   else if (opr) browser = `Opera ${opr[1]}`
-  else if (chrome) browser = `Chrome ${chrome[1]}`
+  else if (samsung) browser = `Samsung Internet ${samsung[1]}`
+  else if (vivaldi) browser = `Vivaldi ${vivaldi[1]}`
+  else if (clientHints?.isBrave && chrome) browser = `Brave (Chrome ${chrome[1]})`
   else if (firefox) browser = `Firefox ${firefox[1]}`
+  else if (chrome) browser = `Chrome ${chrome[1]}`
   else if (safari) browser = `Safari ${safari[1]}`
   else if (curl) browser = `cURL ${curl[1]}`
   else if (isBot) browser = 'Automated Client / Bot'
 
+  const clientHintBrowser = resolveClientHintBrowser(clientHints)
+  let spoofWarning: string | undefined
+  if (clientHintBrowser && browser !== 'Unknown') {
+    const chLower = clientHintBrowser.toLowerCase()
+    const uaLower = browser.toLowerCase()
+    if (
+      (/chrome|chromium|edge|opera|brave/.test(chLower) && uaLower.includes('firefox')) ||
+      (chLower.includes('firefox') && /chrome|edge|opera/.test(uaLower))
+    ) {
+      spoofWarning = `User-Agent string reports "${browser}", but Chromium Client Hints (navigator.userAgentData) identifies "${clientHintBrowser}". Likely modified by a browser extension or DevTools UA override.`
+    }
+  }
+
   let os = 'Unknown'
+  if (clientHints?.platform) {
+    os = clientHints.platform
+  }
   if (/Windows NT 10\.0/i.test(s)) os = 'Windows 10/11'
+  else if (/Windows NT 6\.3/i.test(s)) os = 'Windows 8.1'
+  else if (/Windows NT 6\.1/i.test(s)) os = 'Windows 7'
   else if (/Mac OS X ([\d_]+)/i.test(s)) os = `macOS ${s.match(/Mac OS X ([\d_]+)/i)![1]!.replace(/_/g, '.')}`
   else if (/Android ([\d.]+)/i.test(s)) os = `Android ${s.match(/Android ([\d.]+)/i)![1]}`
   else if (/iPhone OS ([\d_]+)/i.test(s)) os = `iOS ${s.match(/iPhone OS ([\d_]+)/i)![1]!.replace(/_/g, '.')}`
-  else if (/Linux/i.test(s)) os = 'Linux'
+  else if (/CrOS/i.test(s)) os = 'ChromeOS'
+  else if (/Linux/i.test(s) && os === 'Unknown') os = 'Linux'
 
   let engine = 'Unknown'
-  if (/AppleWebKit/i.test(s)) engine = 'WebKit / Blink'
-  else if (/Gecko\//i.test(s)) engine = 'Gecko'
+  if (/\b(?:Chrome|Chromium|Edg|EdgA|OPR|Vivaldi|SamsungBrowser)\//i.test(s) || clientHintBrowser) {
+    engine = 'Blink (Chromium)'
+  } else if (/\bGecko\/\d+/i.test(s) || firefox) {
+    engine = 'Gecko (Firefox)'
+  } else if (/AppleWebKit/i.test(s)) {
+    engine = 'WebKit'
+  }
 
   const deviceType: ParsedUserAgent['deviceType'] = isBot
     ? 'Bot / CLI'
-    : /iPad|Tablet/i.test(s)
-      ? 'Tablet'
-      : /Mobile|iPhone|Android/i.test(s)
-        ? 'Mobile'
-        : 'Desktop'
+    : clientHints?.mobile
+      ? 'Mobile'
+      : /iPad|Tablet/i.test(s)
+        ? 'Tablet'
+        : /Mobile|iPhone|Android/i.test(s)
+          ? 'Mobile'
+          : 'Desktop'
 
-  return { browser, os, deviceType, engine, isBot }
+  return { browser, os, deviceType, engine, isBot, clientHintBrowser, spoofWarning }
 }

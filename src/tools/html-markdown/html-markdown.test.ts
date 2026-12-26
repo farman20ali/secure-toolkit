@@ -32,6 +32,19 @@ describe('Phase 3 web, iban, chmod, and cron logic', () => {
     expect(roundTrip.markdown).toContain('- One')
     expect(roundTrip.markdown).not.toContain('evil()')
     expect(roundTrip.warnings.length).toBeGreaterThanOrEqual(1)
+
+    // URLs containing underscores must remain intact without turning into <em> tags
+    const urlUnder = markdownToHtml('[Guide](https://example.com/my_file_name.png) and ==highlight== and \\*escaped\\*')
+    expect(urlUnder.html).toContain('href="https://example.com/my_file_name.png"')
+    expect(urlUnder.html).toContain('<mark>highlight</mark>')
+    expect(urlUnder.html).not.toContain('<em>file</em>')
+
+    // Safe inline SVG stays intact while unsafe script inside SVG is stripped
+    const svgCheck = sanitizeHtmlSafe('<svg width="40" height="40"><rect width="40" height="40"/><script>xss()</script></svg>')
+    expect(svgCheck.sanitized).toContain('<svg')
+    expect(svgCheck.sanitized).toContain('<rect')
+    expect(svgCheck.sanitized).not.toContain('script')
+    expect(svgCheck.removedWarnings.length).toBeGreaterThanOrEqual(1)
   })
 
   it('validates IBAN via MOD-97 and parses phone numbers', () => {
