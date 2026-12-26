@@ -310,10 +310,113 @@ function BcryptTab() {
   )
 }
 
+function TokenGeneratorTab() {
+  const [length, setLength] = useState(64)
+  const [quantity, setQuantity] = useState(3)
+  const [uppercase, setUppercase] = useState(true)
+  const [lowercase, setLowercase] = useState(true)
+  const [digits, setDigits] = useState(true)
+  const [symbols, setSymbols] = useState(false)
+  const [tokens, setTokens] = useState<string[]>([])
+
+  const regenerateTokens = useCallback(() => {
+    const pool =
+      (uppercase ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '') +
+      (lowercase ? 'abcdefghijklmnopqrstuvwxyz' : '') +
+      (digits ? '0123456789' : '') +
+      (symbols ? '!@#$%^&*_-+=?' : '')
+
+    if (!pool) {
+      setTokens([])
+      return
+    }
+    const next: string[] = []
+    for (let q = 0; q < quantity; q++) {
+      let s = ''
+      const arr = new Uint32Array(length)
+      crypto.getRandomValues(arr)
+      for (let i = 0; i < length; i++) {
+        s += pool[arr[i]! % pool.length]
+      }
+      next.push(s)
+    }
+    setTokens(next)
+  }, [length, quantity, uppercase, lowercase, digits, symbols])
+
+  useEffect(() => {
+    regenerateTokens()
+  }, [regenerateTokens])
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs text-zinc-300 mb-1">Token Length: {length}</label>
+            <input
+              type="range"
+              min={8}
+              max={512}
+              value={length}
+              onChange={(e) => setLength(Number(e.target.value))}
+              className="w-full accent-emerald-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-300 mb-1">Batch Count: {quantity}</label>
+            <input
+              type="number"
+              min={1}
+              max={25}
+              value={quantity}
+              onChange={(e) => setQuantity(Math.max(1, Math.min(25, Number(e.target.value) || 1)))}
+              className="w-24 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 font-mono text-sm text-zinc-100"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-4">
+          <ToggleRow id="tok-upper" label="Uppercase" checked={uppercase} onChange={setUppercase} />
+          <ToggleRow id="tok-lower" label="Lowercase" checked={lowercase} onChange={setLowercase} />
+          <ToggleRow id="tok-digits" label="Numbers" checked={digits} onChange={setDigits} />
+          <ToggleRow id="tok-symbols" label="Symbols" checked={symbols} onChange={setSymbols} />
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <CopyButton text={tokens.join('\n')} label="Copy All" disabled={tokens.length === 0} />
+          <button
+            type="button"
+            onClick={regenerateTokens}
+            className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-500"
+          >
+            Regenerate Tokens
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {tokens.length === 0 ? (
+            <div className="text-xs text-amber-400">Enable at least one character set.</div>
+          ) : (
+            tokens.map((tok, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 font-mono text-xs text-emerald-400 break-all"
+              >
+                <span>{tok}</span>
+                <CopyButton text={tok} />
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function PasswordTool() {
-  const [tab, setTab] = useState<'generator' | 'bcrypt'>('generator')
+  const [tab, setTab] = useState<'generator' | 'tokens' | 'bcrypt'>('generator')
   const [options, setOptions] = useState<PasswordOptions>(DEFAULT_OPTIONS)
   const [password, setPassword] = useState('')
   const [poolSize, setPoolSize] = useState(0)
@@ -379,6 +482,17 @@ export default function PasswordTool() {
         </button>
         <button
           type="button"
+          onClick={() => setTab('tokens')}
+          className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
+            tab === 'tokens'
+              ? 'border-emerald-500 text-emerald-400'
+              : 'border-transparent text-zinc-500 hover:text-zinc-300'
+          }`}
+        >
+          Token Generator (up to 512)
+        </button>
+        <button
+          type="button"
           onClick={() => setTab('bcrypt')}
           className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
             tab === 'bcrypt'
@@ -392,6 +506,8 @@ export default function PasswordTool() {
 
       {tab === 'bcrypt' ? (
         <BcryptTab />
+      ) : tab === 'tokens' ? (
+        <TokenGeneratorTab />
       ) : (
         <>
           <section

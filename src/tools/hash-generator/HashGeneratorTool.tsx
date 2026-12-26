@@ -1,4 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
+import { sha224 } from '@noble/hashes/sha2.js'
+import { sha3_256, sha3_512 } from '@noble/hashes/sha3.js'
+import { ripemd160 } from '@noble/hashes/legacy.js'
+import { hmac as nobleHmac } from '@noble/hashes/hmac.js'
 import { CopyButton } from '../../components/CopyButton'
 
 // ─── MD5 Implementation ──────────────────────────────────────────────────────
@@ -134,13 +138,26 @@ function bufferToFormat(
   return format === 'hex-upper' ? hex.toUpperCase() : hex.toLowerCase()
 }
 
-export type HashAlgorithm = 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512'
+export type HashAlgorithm =
+  | 'md5'
+  | 'sha1'
+  | 'sha224'
+  | 'sha256'
+  | 'sha384'
+  | 'sha512'
+  | 'sha3-256'
+  | 'sha3-512'
+  | 'ripemd160'
 type FormatOption = 'hex-lower' | 'hex-upper' | 'base64'
 
 const ALL_ALGORITHMS: { id: HashAlgorithm; label: string; legacy?: boolean }[] = [
   { id: 'sha256', label: 'SHA-256' },
   { id: 'sha512', label: 'SHA-512' },
   { id: 'sha384', label: 'SHA-384' },
+  { id: 'sha224', label: 'SHA-224' },
+  { id: 'sha3-256', label: 'SHA3-256' },
+  { id: 'sha3-512', label: 'SHA3-512' },
+  { id: 'ripemd160', label: 'RIPEMD-160', legacy: true },
   { id: 'sha1', label: 'SHA-1', legacy: true },
   { id: 'md5', label: 'MD5', legacy: true },
 ]
@@ -155,6 +172,10 @@ export default function HashGeneratorTool() {
     sha256: true,
     sha512: true,
     sha384: true,
+    sha224: false,
+    'sha3-256': true,
+    'sha3-512': false,
+    ripemd160: false,
     sha1: true,
     md5: true,
   })
@@ -175,11 +196,23 @@ export default function HashGeneratorTool() {
     const results: Partial<Record<HashAlgorithm, string>> = {}
 
     try {
+      const nobleAlgs: { id: HashAlgorithm; fn: Parameters<typeof nobleHmac>[0] }[] = [
+        { id: 'sha224', fn: sha224 },
+        { id: 'sha3-256', fn: sha3_256 },
+        { id: 'sha3-512', fn: sha3_512 },
+        { id: 'ripemd160', fn: ripemd160 },
+      ]
+
       if (isHmac) {
         // HMAC calculation
         if (selectedAlgs.md5) {
           const md5Res = hmacMd5(secretBytes, u8)
           results.md5 = bufferToFormat(md5Res, format)
+        }
+        for (const item of nobleAlgs) {
+          if (selectedAlgs[item.id]) {
+            results[item.id] = bufferToFormat(nobleHmac(item.fn, secretBytes, u8), format)
+          }
         }
         const cryptoAlgs: { id: HashAlgorithm; name: string }[] = [
           { id: 'sha1', name: 'SHA-1' },
@@ -205,6 +238,11 @@ export default function HashGeneratorTool() {
         if (selectedAlgs.md5) {
           const md5Res = md5(u8)
           results.md5 = bufferToFormat(md5Res, format)
+        }
+        for (const item of nobleAlgs) {
+          if (selectedAlgs[item.id]) {
+            results[item.id] = bufferToFormat(item.fn(u8), format)
+          }
         }
         const cryptoAlgs: { id: HashAlgorithm; name: string }[] = [
           { id: 'sha1', name: 'SHA-1' },

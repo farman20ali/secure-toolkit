@@ -16,8 +16,24 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const filteredTools = tools.filter((t) => matchesToolSearch(t, searchQuery))
 
+  const activeCategoryIds = categories
+    .filter((cat) => tools.some((t) => t.category === cat.id))
+    .map((cat) => cat.id)
+
+  const areAllCollapsed = activeCategoryIds.every((id) => Boolean(collapsed[id]))
+
   const toggleCategory = (catId: ToolCategory) => {
     setCollapsed((prev) => ({ ...prev, [catId]: !prev[catId] }))
+  }
+
+  const expandAllCategories = () => {
+    setCollapsed({})
+  }
+
+  const collapseAllCategories = () => {
+    const next: Partial<Record<ToolCategory, boolean>> = {}
+    for (const id of activeCategoryIds) next[id] = true
+    setCollapsed(next)
   }
 
   return (
@@ -77,13 +93,40 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               </button>
             )}
           </div>
+
+          {/* Expand / Collapse All Categories Bar */}
+          {!searchQuery && (
+            <div className="flex items-center justify-between pt-0.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Categories ({activeCategoryIds.length})
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={expandAllCategories}
+                  disabled={!Object.values(collapsed).some(Boolean)}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:border-emerald-500/50 hover:text-emerald-600 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-emerald-400 transition-colors"
+                >
+                  ▾ Expand All
+                </button>
+                <button
+                  type="button"
+                  onClick={collapseAllCategories}
+                  disabled={areAllCollapsed}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:border-emerald-500/50 hover:text-emerald-600 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-emerald-400 transition-colors"
+                >
+                  ▸ Collapse All
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Tools List */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs no-scrollbar">
           {searchQuery ? (
             <div className="space-y-1">
-              <div className="px-2 pb-1 font-semibold uppercase text-[10px] tracking-wider text-slate-400 dark:text-zinc-500">
+              <div className="px-2 pb-1 font-bold uppercase text-[11px] tracking-wider text-emerald-700 dark:text-emerald-400">
                 Search Results ({filteredTools.length})
               </div>
               {filteredTools.map((tool) => {
@@ -126,14 +169,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   <button
                     type="button"
                     onClick={() => toggleCategory(cat.id)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 font-semibold uppercase text-[10px] tracking-wider text-slate-500 hover:text-slate-800 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors"
+                    aria-expanded={!isCollapsed}
+                    className="w-full flex items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/8 px-2.5 py-1.5 text-left font-extrabold uppercase text-[11px] tracking-wider text-emerald-800 hover:bg-emerald-500/15 dark:border-emerald-500/25 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70 transition-colors"
                   >
                     <span className="flex items-center gap-1.5 truncate">
-                      <span>{cat.icon}</span>
+                      <span className="text-xs">{cat.icon}</span>
                       <span className="truncate">{cat.title}</span>
-                      <span className="opacity-70">({catTools.length})</span>
+                      <span className="rounded bg-emerald-600/15 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                        {catTools.length}
+                      </span>
                     </span>
-                    <span className="text-[10px]">{isCollapsed ? '▸' : '▾'}</span>
+                    <span className="text-xs font-bold opacity-80">{isCollapsed ? '▸' : '▾'}</span>
                   </button>
                   {!isCollapsed &&
                     catTools.map((tool) => {
