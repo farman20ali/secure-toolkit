@@ -10,7 +10,7 @@ describe('Phase 3 web, iban, chmod, and cron logic', () => {
     expect(decodeHtmlEntities('&lt;div&gt;Hi&lt;/div&gt;')).toBe('<div>Hi</div>')
 
     const san = sanitizeHtmlSafe(
-      '<p onclick="alert(1)">Hello</p><script>evil()</script><img/src=x/onerror=alert(1)><a href=javascript:alert(1)>a</a><a href="java&#x73;cript:alert(1)">b</a>',
+      '<p onclick="alert(1)">Hello</p><script>evil()</script><img/src="x"/onerror=alert(1)><img/onerror=alert(1) src=x><a href=javascript:alert(1)>a</a><a href="java&#x73;cript:alert(1)">b</a>',
     )
     expect(san.sanitized).not.toContain('script')
     expect(san.sanitized).not.toContain('onclick')
@@ -18,7 +18,7 @@ describe('Phase 3 web, iban, chmod, and cron logic', () => {
     expect(san.sanitized).not.toContain('javascript:')
     expect(san.removedWarnings.length).toBeGreaterThanOrEqual(3)
 
-    const md = markdownToHtml('# Title\n\n- **Bold** [bad](java&#x73;cript:alert(1))\n\n<img/src=x/onerror=alert(1)>')
+    const md = markdownToHtml('# Title\n\n- **Bold** [bad](java&#x73;cript:alert(1))\n\n<img/src="x"/onerror=alert(1)>')
     expect(md.html).toContain('<h1>Title</h1>')
     expect(md.html).toContain('<strong>Bold</strong>')
     expect(md.html).not.toContain('javascript:')
