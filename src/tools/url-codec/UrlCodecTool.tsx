@@ -87,7 +87,7 @@ export default function UrlCodecTool() {
           </button>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex rounded-lg bg-zinc-950 p-0.5 border border-zinc-800">
             <button
               type="button"
