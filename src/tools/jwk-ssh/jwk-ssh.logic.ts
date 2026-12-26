@@ -5,9 +5,9 @@ function arrayBufferToBase64(buf: ArrayBuffer | Uint8Array): string {
   return btoa(bin)
 }
 
-function base64ToUint8Array(b64: string): Uint8Array {
+function base64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
   const bin = atob(b64.replace(/\s+/g, ''))
-  const bytes = new Uint8Array(bin.length)
+  const bytes = new Uint8Array(new ArrayBuffer(bin.length))
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
   return bytes
 }

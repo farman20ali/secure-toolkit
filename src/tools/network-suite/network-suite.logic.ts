@@ -216,7 +216,7 @@ export function generateIpv6Ula(seedMac?: string): {
   sampleAddress: string
   sourceLabel: string
 } {
-  let bytes: Uint8Array
+  const bytes = new Uint8Array(new ArrayBuffer(5))
   let sourceLabel = 'CSPRNG Random 40-bit Global ID (RFC 4193)'
 
   const macHex = (seedMac ?? '').replace(/[^0-9a-fA-F]/g, '').toLowerCase()
@@ -230,7 +230,7 @@ export function generateIpv6Ula(seedMac?: string): {
       h1 = Math.imul(h1 ^ code, 0x01000193) >>> 0
       h2 = Math.imul(h2 ^ (code + i), 0x85ebca6b) >>> 0
     }
-    bytes = new Uint8Array([
+    bytes.set([
       (h1 >>> 24) & 0xff,
       (h1 >>> 16) & 0xff,
       (h1 >>> 8) & 0xff,
@@ -239,7 +239,6 @@ export function generateIpv6Ula(seedMac?: string): {
     ])
     sourceLabel = `MAC-derived ULA (${macHex.match(/.{2}/g)!.join(':')})`
   } else {
-    bytes = new Uint8Array(5)
     crypto.getRandomValues(bytes)
   }
 

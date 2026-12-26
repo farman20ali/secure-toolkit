@@ -88,7 +88,7 @@ export async function decodeSamlPayload(rawInput: string): Promise<DecodedSamlSu
   let xmlText = trimmed
   if (!trimmed.startsWith('<')) {
     const bin = atob(trimmed.replace(/\s+/g, ''))
-    const bytes = new Uint8Array(bin.length)
+    const bytes = new Uint8Array(new ArrayBuffer(bin.length))
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
 
     const direct = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
