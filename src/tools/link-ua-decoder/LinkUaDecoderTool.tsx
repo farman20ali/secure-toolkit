@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { decodeSafeLinkUrl, normalizeAndAuditEmail, parseUserAgent } from './link-ua-decoder.logic'
 
+const LINK_UA_DECODER_TABS = ['safelink', 'email', 'ua'] as const
+
 export default function LinkUaDecoderTool() {
-  const [tab, setTab] = useState<'safelink' | 'email' | 'ua'>('safelink')
+  const [tab, setTab] = useTabParam(LINK_UA_DECODER_TABS, 'safelink')
 
   const [safeLinkInput, setSafeLinkInput] = useState(
     'https://nam10.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fsecurity%3Fref%3Dmail%26utm_source%3Doutlook%26fbclid%3D12345&data=abc',

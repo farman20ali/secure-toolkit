@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import {
   calculateTransferEta,
@@ -9,8 +10,10 @@ import {
   whatPercentIs,
 } from './calculators.logic'
 
+const CALCULATOR_TABS = ['percentage', 'eta'] as const
+
 export default function CalculatorsTool() {
-  const [tab, setTab] = useState<'percentage' | 'eta'>('percentage')
+  const [tab, setTab] = useTabParam(CALCULATOR_TABS, 'percentage')
 
   // Percentage state
   const [p1, setP1] = useState(15)

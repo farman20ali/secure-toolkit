@@ -40,20 +40,20 @@ export default function ColorConverterTool() {
       </header>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
-          <div className="flex items-center gap-3">
+        <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
             <input
               type="color"
               value={hex}
               onChange={(e) => setColorInput(e.target.value)}
-              className="h-11 w-14 cursor-pointer rounded-lg border border-slate-300 dark:border-zinc-700"
+              className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-slate-300 dark:border-zinc-700"
             />
             <input
               type="text"
               value={colorInput}
               onChange={(e) => setColorInput(e.target.value)}
               placeholder="#10B981, rgb(16, 185, 129), or hsl(...)"
-              className="flex-1 rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 font-mono text-sm"
+              className="min-w-0 flex-1 rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 font-mono text-sm"
             />
           </div>
 
@@ -73,21 +73,21 @@ export default function ColorConverterTool() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
+        <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">WCAG 2.1 Contrast Checker</h2>
-          <div className="flex items-center gap-3">
-            <label className="text-xs font-semibold">Background:</label>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-xs font-semibold shrink-0">Background:</label>
             <input
               type="color"
               value={rgbToHex(bgRgb)}
               onChange={(e) => setBgInput(e.target.value)}
-              className="h-9 w-12 cursor-pointer rounded border border-slate-300 dark:border-zinc-700"
+              className="h-9 w-12 shrink-0 cursor-pointer rounded border border-slate-300 dark:border-zinc-700"
             />
             <input
               type="text"
               value={bgInput}
               onChange={(e) => setBgInput(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-1.5 font-mono text-xs"
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-1.5 font-mono text-xs"
             />
           </div>
 

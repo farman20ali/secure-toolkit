@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import bcrypt from 'bcryptjs'
 import { CopyButton } from '../../components/CopyButton'
 import { StrengthMeter } from '../../components/StrengthMeter'
+import { useTabParam } from '../../lib/useTabParam'
 import {
   generatePassword,
   getCombinedPool,
@@ -415,8 +416,10 @@ function TokenGeneratorTab() {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+const PASSWORD_TABS = ['generator', 'tokens', 'bcrypt'] as const
+
 export default function PasswordTool() {
-  const [tab, setTab] = useState<'generator' | 'tokens' | 'bcrypt'>('generator')
+  const [tab, setTab] = useTabParam(PASSWORD_TABS, 'generator')
   const [options, setOptions] = useState<PasswordOptions>(DEFAULT_OPTIONS)
   const [password, setPassword] = useState('')
   const [poolSize, setPoolSize] = useState(0)

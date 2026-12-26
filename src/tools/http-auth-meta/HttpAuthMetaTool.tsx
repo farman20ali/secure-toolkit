@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 
 function encodeUtf8Base64(str: string): string {
@@ -15,8 +16,10 @@ function decodeUtf8Base64(b64: string): string {
   return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
 }
 
+const HTTP_AUTH_META_TABS = ['auth', 'meta'] as const
+
 export default function HttpAuthMetaTool() {
-  const [tab, setTab] = useState<'auth' | 'meta'>('auth')
+  const [tab, setTab] = useTabParam(HTTP_AUTH_META_TABS, 'auth')
 
   // Basic Auth
   const [username, setUsername] = useState('api-client')

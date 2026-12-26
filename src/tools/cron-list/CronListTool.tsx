@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { analyzeCronExpression, transformList, type ListTransformOptions } from './cron-list.logic'
 
@@ -10,8 +11,10 @@ const CRON_PRESETS = [
   { label: 'Weekly Sunday', expr: '0 0 * * 0' },
 ]
 
+const CRON_LIST_TABS = ['cron', 'list'] as const
+
 export default function CronListTool() {
-  const [tab, setTab] = useState<'cron' | 'list'>('cron')
+  const [tab, setTab] = useTabParam(CRON_LIST_TABS, 'cron')
 
   const [cronExpr, setCronExpr] = useState('*/15 9-17 * * 1-5')
 
@@ -88,7 +91,7 @@ export default function CronListTool() {
           </div>
 
           <div className="text-[11px] text-slate-500 font-mono">
-            Format: minute (0-59) • hour (0-23) • day-of-month (1-31) • month (1-12) • day-of-week (0-6)
+            Format: minute (0-59) • hour (0-23) • day-of-month (1-31) • month (1-12 or JAN-DEC) • weekday (0-7 or SUN-SAT), or macros like @daily, @hourly, @weekly
           </div>
 
           {cronAnalysis.valid ? (

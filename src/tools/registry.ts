@@ -98,6 +98,14 @@ export const categories: CategoryDefinition[] = [
   },
 ]
 
+export type SubToolDefinition = {
+  id: string
+  title: string
+  tab: string
+  queryParams?: string
+  keywords: string[]
+}
+
 export type ToolDefinition = {
   id: string
   path: string
@@ -110,6 +118,7 @@ export type ToolDefinition = {
   popular?: boolean
   keywords?: string[]
   itToolsAliases?: string[]
+  subTools?: SubToolDefinition[]
 }
 
 export const tools: ToolDefinition[] = [
@@ -127,6 +136,12 @@ export const tools: ToolDefinition[] = [
     popular: true,
     keywords: ['qr', 'wifi', 'barcode', 'scanner', 'camera', 'totp'],
     itToolsAliases: ['QR code generator', 'WiFi QR code generator'],
+    subTools: [
+      { id: 'qr-wifi', title: 'WiFi QR Code Generator', tab: 'qr-studio', queryParams: 'type=wifi', keywords: ['wifi', 'ssid', 'wpa', 'qr'] },
+      { id: 'qr-scanner', title: 'QR & Barcode Scanner', tab: 'qr-scan', keywords: ['scan', 'decode', 'camera', 'upload'] },
+      { id: 'barcode-gen', title: 'Barcode Generator', tab: 'barcode', keywords: ['barcode', 'ean', 'code128', 'upc'] },
+      { id: 'qr-batch', title: 'Batch QR Generator', tab: 'batch', keywords: ['batch', 'bulk', 'csv', 'qr'] },
+    ],
   },
 
   // 🕵️ Secret Scanner
@@ -174,6 +189,10 @@ export const tools: ToolDefinition[] = [
     popular: true,
     keywords: ['encrypt', 'decrypt', 'aes', 'cypher', 'signature', 'ecdsa'],
     itToolsAliases: ['Encrypt / decrypt text'],
+    subTools: [
+      { id: 'aes-gcm', title: 'AES-256-GCM Encrypt / Decrypt', tab: 'aes', keywords: ['aes', 'encrypt', 'decrypt', 'gcm'] },
+      { id: 'ecdsa-sign', title: 'ECDSA Digital Sign & Verify', tab: 'ecdsa', keywords: ['ecdsa', 'sign', 'verify', 'signature'] },
+    ],
   },
 
   // 🔑 Password Security Analyzer
@@ -278,6 +297,11 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['password', 'token', 'bcrypt', 'pbkdf2', 'salt', 'generator'],
     itToolsAliases: ['Token generator', 'Bcrypt'],
+    subTools: [
+      { id: 'pwd-gen', title: 'Password Generator', tab: 'generator', keywords: ['password', 'random', 'entropy'] },
+      { id: 'tok-gen', title: 'Random Token Generator', tab: 'tokens', keywords: ['token', 'api key', 'secret', 'random'] },
+      { id: 'bcrypt-kdf', title: 'Bcrypt Hash & PBKDF2 Studio', tab: 'bcrypt', keywords: ['bcrypt', 'pbkdf2', 'salt', 'verify'] },
+    ],
   },
   {
     id: 'uuid',
@@ -432,6 +456,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['percentage', 'eta', 'bandwidth', 'transfer', 'download time'],
     itToolsAliases: ['Percentage calculator', 'ETA calculator'],
+    subTools: [
+      { id: 'pct', title: 'Percentage Calculator', tab: 'percentage', keywords: ['percentage', 'ratio', 'percent'] },
+      { id: 'eta', title: 'Transfer Time / ETA Calculator', tab: 'eta', keywords: ['eta', 'bandwidth', 'download', 'speed'] },
+    ],
   },
   {
     id: 'unit-converter',
@@ -484,6 +512,14 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['case', 'camelCase', 'snake_case', 'slugify', 'nato', 'binary', 'unicode', 'numeronym', 'ascii art'],
     itToolsAliases: ['Case converter', 'Slugify string', 'Text to NATO alphabet', 'Text to binary', 'Text to Unicode', 'Numeronym generator', 'ASCII text drawer'],
+    subTools: [
+      { id: 'case-conv', title: 'Case Converter', tab: 'case', keywords: ['camelCase', 'snake_case', 'kebab', 'pascal', 'case'] },
+      { id: 'slugify', title: 'Slugify & Numeronym', tab: 'slug-numeronym', keywords: ['slug', 'numeronym', 'k8s', 'i18n'] },
+      { id: 'nato', title: 'NATO Phonetic Converter', tab: 'nato', keywords: ['nato', 'alfa', 'bravo', 'phonetic'] },
+      { id: 'text-bin', title: 'Text ↔ Binary Converter', tab: 'binary', keywords: ['binary', 'bits', 'utf8'] },
+      { id: 'text-uni', title: 'Text to Unicode Escapes', tab: 'unicode', keywords: ['unicode', 'codepoint', 'escape'] },
+      { id: 'ascii-art', title: 'ASCII Art Banner Generator', tab: 'ascii', keywords: ['ascii', 'banner', 'figlet', 'art'] },
+    ],
   },
   {
     id: 'text-inspector',
@@ -497,6 +533,11 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['statistics', 'word count', 'entropy', 'lorem ipsum', 'obfuscator', 'redact', 'pii', 'emoji'],
     itToolsAliases: ['Text statistics', 'Lorem ipsum generator', 'String obfuscator', 'Emoji picker'],
+    subTools: [
+      { id: 'stats-pii', title: 'Text Stats & PII Redactor', tab: 'stats-redact', keywords: ['stats', 'word count', 'redact', 'obfuscate', 'pii'] },
+      { id: 'lorem', title: 'Lorem Ipsum Generator', tab: 'lorem', keywords: ['lorem', 'ipsum', 'placeholder'] },
+      { id: 'emoji', title: 'Emoji & Symbol Picker', tab: 'emoji', keywords: ['emoji', 'icon', 'symbol'] },
+    ],
   },
 
   // ── Phase 3: Web, Data & Developer Utilities ─────────────────────────────
@@ -512,6 +553,11 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['http', 'status code', 'mime', 'content-type', 'keycode', 'keyboard'],
     itToolsAliases: ['HTTP status codes', 'MIME types', 'Keycode info'],
+    subTools: [
+      { id: 'http-codes', title: 'HTTP Status Codes', tab: 'http', keywords: ['http', 'status', '404', '500', '429'] },
+      { id: 'mime-types', title: 'MIME Types Lookup', tab: 'mime', keywords: ['mime', 'content-type', 'extension'] },
+      { id: 'keycode', title: 'Keycode Info Inspector', tab: 'keycode', keywords: ['keycode', 'keyboard', 'event'] },
+    ],
   },
   {
     id: 'http-auth-meta',
@@ -525,6 +571,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['basic auth', 'authorization', 'open graph', 'meta tags', 'csp', 'twitter card'],
     itToolsAliases: ['Basic auth generator', 'Open graph meta generator'],
+    subTools: [
+      { id: 'basic-auth', title: 'HTTP Basic Auth Generator', tab: 'auth', keywords: ['basic auth', 'authorization', 'header'] },
+      { id: 'og-meta', title: 'Open Graph & Security Meta Tags', tab: 'meta', keywords: ['open graph', 'og', 'meta', 'csp'] },
+    ],
   },
   {
     id: 'link-ua-decoder',
@@ -538,6 +588,11 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['safelink', 'outlook', 'proofpoint', 'tracking', 'email normalizer', 'user-agent'],
     itToolsAliases: ['Safelink decoder', 'Email normalizer', 'User-agent parser'],
+    subTools: [
+      { id: 'safelink', title: 'SafeLink & Tracker Decoder', tab: 'safelink', keywords: ['safelink', 'proofpoint', 'utm', 'tracking'] },
+      { id: 'email-norm', title: 'Email Normalizer & Homoglyph Audit', tab: 'email', keywords: ['email', 'gmail', 'normalize', 'homoglyph'] },
+      { id: 'ua-parser', title: 'User-Agent Parser', tab: 'ua', keywords: ['user-agent', 'browser', 'os'] },
+    ],
   },
   {
     id: 'html-markdown',
@@ -551,6 +606,12 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['html entities', 'markdown', 'wysiwyg', 'xss', 'sanitize', 'html', 'rich text'],
     itToolsAliases: ['HTML entities', 'Markdown to HTML', 'HTML WYSIWYG editor'],
+    subTools: [
+      { id: 'html-ent', title: 'HTML Entities Codec', tab: 'entities', keywords: ['html', 'entities', 'escape'] },
+      { id: 'md-html', title: 'Markdown → Safe HTML', tab: 'markdown', keywords: ['markdown', 'html'] },
+      { id: 'wysiwyg', title: 'HTML WYSIWYG Editor', tab: 'wysiwyg', keywords: ['wysiwyg', 'rich text', 'editor'] },
+      { id: 'xss-san', title: 'HTML XSS Sanitizer', tab: 'sanitizer', keywords: ['xss', 'sanitize', 'clean'] },
+    ],
   },
   {
     id: 'iban-phone',
@@ -577,6 +638,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['chmod', 'permissions', '755', '777', 'suid', 'port', 'ephemeral'],
     itToolsAliases: ['Chmod calculator', 'Random port generator'],
+    subTools: [
+      { id: 'chmod', title: 'Chmod Permissions Calculator', tab: 'chmod', keywords: ['chmod', '755', '777', 'suid'] },
+      { id: 'ports', title: 'Random Port & Service Lookup', tab: 'ports', keywords: ['port', 'ephemeral', 'random port'] },
+    ],
   },
   {
     id: 'cron-list',
@@ -590,6 +655,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['cron', 'crontab', 'schedule', 'list', 'deduplicate', 'sort'],
     itToolsAliases: ['Crontab generator', 'List converter'],
+    subTools: [
+      { id: 'cron', title: 'Crontab Schedule Builder', tab: 'cron', keywords: ['cron', 'crontab', '@daily'] },
+      { id: 'list', title: 'List Converter & Deduplicator', tab: 'list', keywords: ['list', 'sort', 'deduplicate'] },
+    ],
   },
   {
     id: 'git-memo',
@@ -670,6 +739,10 @@ export const tools: ToolDefinition[] = [
       'YAML viewer',
       'JSON diff',
     ],
+    subTools: [
+      { id: 'fmt-conv', title: 'JSON / YAML / TOML / XML / CSV Converter', tab: 'convert', keywords: ['yaml', 'toml', 'xml', 'csv', 'json'] },
+      { id: 'json-diff', title: 'Structural JSON Diff', tab: 'diff', keywords: ['json diff', 'compare', 'diff'] },
+    ],
   },
   {
     id: 'regex-tester',
@@ -709,6 +782,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['svg', 'placeholder', 'xss', 'sanitize', 'image'],
     itToolsAliases: ['SVG placeholder generator'],
+    subTools: [
+      { id: 'svg-ph', title: 'SVG Placeholder Generator', tab: 'placeholder', keywords: ['svg', 'placeholder', 'mockup'] },
+      { id: 'svg-san', title: 'SVG XSS Sanitizer', tab: 'sanitizer', keywords: ['svg', 'sanitize', 'xss'] },
+    ],
   },
   {
     id: 'ulid-bip39',
@@ -722,6 +799,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['ulid', 'bip39', 'mnemonic', 'seed', 'passphrase', 'wallet'],
     itToolsAliases: ['ULID generator', 'BIP39 passphrase generator'],
+    subTools: [
+      { id: 'ulid', title: 'ULID Generator & Decoder', tab: 'ulid', keywords: ['ulid', 'crockford', 'timestamp'] },
+      { id: 'bip39', title: 'BIP39 Mnemonic & Seed Studio', tab: 'bip39', keywords: ['bip39', 'mnemonic', 'seed', 'wallet'] },
+    ],
   },
   {
     id: 'pdf-inspector',
@@ -757,6 +838,13 @@ export const tools: ToolDefinition[] = [
       'IPv6 ULA generator',
       'MAC address generator',
       'MAC address lookup',
+    ],
+    subTools: [
+      { id: 'ipv4-sub', title: 'IPv4 Subnet / CIDR Calculator', tab: 'subnet', keywords: ['subnet', 'cidr', 'netmask'] },
+      { id: 'ipv4-fmt', title: 'IPv4 Format Converter', tab: 'converter', keywords: ['ipv4', 'hex', 'binary', 'decimal'] },
+      { id: 'ipv4-rng', title: 'IPv4 Range Expander', tab: 'range', keywords: ['range', 'expand', 'ip list'] },
+      { id: 'ipv6-ula', title: 'IPv6 ULA Generator', tab: 'ipv6', keywords: ['ipv6', 'ula', 'rfc4193'] },
+      { id: 'mac-oui', title: 'MAC Generator & OUI Lookup', tab: 'mac', keywords: ['mac', 'oui', 'vendor'] },
     ],
   },
   {
@@ -814,5 +902,29 @@ export function matchesToolSearch(tool: ToolDefinition, query: string): boolean 
   if (tool.description.toLowerCase().includes(q)) return true
   if (tool.keywords?.some((k) => k.toLowerCase().includes(q))) return true
   if (tool.itToolsAliases?.some((a) => a.toLowerCase().includes(q))) return true
+  if (tool.subTools?.some((s) => s.title.toLowerCase().includes(q) || s.keywords.some((k) => k.toLowerCase().includes(q)))) {
+    return true
+  }
   return false
+}
+
+export function buildSubToolPath(tool: ToolDefinition, sub: SubToolDefinition): string {
+  return `${tool.path}?tab=${encodeURIComponent(sub.tab)}${sub.queryParams ? `&${sub.queryParams}` : ''}`
+}
+
+export function searchSubTools(query: string): { tool: ToolDefinition; subTool: SubToolDefinition; path: string }[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const matches: { tool: ToolDefinition; subTool: SubToolDefinition; path: string }[] = []
+  for (const tool of tools) {
+    for (const subTool of tool.subTools ?? []) {
+      if (
+        subTool.title.toLowerCase().includes(q) ||
+        subTool.keywords.some((k) => k.toLowerCase().includes(q))
+      ) {
+        matches.push({ tool, subTool, path: buildSubToolPath(tool, subTool) })
+      }
+    }
+  }
+  return matches
 }

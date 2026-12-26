@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import {
   decodeUlidTimestamp,
@@ -8,8 +9,10 @@ import {
   verifyBip39Phrase,
 } from './ulid-bip39.logic'
 
+const ULID_BIP39_TABS = ['ulid', 'bip39'] as const
+
 export default function UlidBip39Tool() {
-  const [tab, setTab] = useState<'ulid' | 'bip39'>('ulid')
+  const [tab, setTab] = useTabParam(ULID_BIP39_TABS, 'ulid')
 
   // ULID
   const [ulidCount, setUlidCount] = useState(5)

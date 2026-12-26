@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
-import { analyzeRedosRisk, evaluateRegexMatches } from './regex-tester.logic'
+import { analyzeRedosRisk, evaluateRegexMatches, type RegexMatchItem } from './regex-tester.logic'
 
 const REGEX_CHEATSHEET = [
   { token: '\\d / \\D', desc: 'Digit [0-9] / Non-digit' },
@@ -12,13 +12,93 @@ const REGEX_CHEATSHEET = [
   { token: '+? / *?', desc: 'Lazy (non-greedy) quantifiers' },
 ]
 
+const WORKER_TIMEOUT_MS = 1000
+
 export default function RegexTesterTool() {
   const [pattern, setPattern] = useState('(?<proto>https?)://(?<host>[a-z0-9.-]+)')
   const [flags, setFlags] = useState('gi')
   const [testText, setTestText] = useState('Endpoints: https://api.secure-toolkit.dev and http://localhost:5173')
 
+  const [evalState, setEvalState] = useState<{
+    valid: boolean
+    matches: RegexMatchItem[]
+    error?: string
+    running: boolean
+  }>({ valid: true, matches: [], running: false })
+
+  const reqIdRef = useRef(0)
+  const workerRef = useRef<Worker | null>(null)
+
   const redos = useMemo(() => analyzeRedosRisk(pattern), [pattern])
-  const evalResult = useMemo(() => evaluateRegexMatches(pattern, flags, testText), [pattern, flags, testText])
+
+  useEffect(() => {
+    const reqId = ++reqIdRef.current
+
+    if (!pattern) {
+      setEvalState({ valid: true, matches: [], running: false })
+      return
+    }
+
+    if (typeof Worker === 'undefined') {
+      const res = evaluateRegexMatches(pattern, flags, testText)
+      setEvalState({ ...res, running: false })
+      return
+    }
+
+    if (!workerRef.current) {
+      workerRef.current = new Worker(new URL('./regex-worker.ts', import.meta.url), { type: 'module' })
+    }
+
+    const worker = workerRef.current
+    setEvalState((prev) => ({ ...prev, running: true, error: undefined }))
+
+    const timer = setTimeout(() => {
+      if (reqId !== reqIdRef.current) return
+      worker.terminate()
+      workerRef.current = null
+      setEvalState({
+        valid: false,
+        matches: [],
+        running: false,
+        error: `Execution timed out after ${WORKER_TIMEOUT_MS}ms — likely catastrophic backtracking (ReDoS). Worker terminated safely.`,
+      })
+    }, WORKER_TIMEOUT_MS)
+
+    worker.onmessage = (ev: MessageEvent<{ id: number; valid: boolean; matches: RegexMatchItem[]; error?: string }>) => {
+      if (ev.data.id !== reqIdRef.current) return
+      clearTimeout(timer)
+      setEvalState({
+        valid: ev.data.valid,
+        matches: ev.data.matches,
+        error: ev.data.error,
+        running: false,
+      })
+    }
+
+    worker.onerror = (err) => {
+      if (reqId !== reqIdRef.current) return
+      clearTimeout(timer)
+      setEvalState({
+        valid: false,
+        matches: [],
+        running: false,
+        error: err.message || 'Regex worker error',
+      })
+    }
+
+    worker.postMessage({ id: reqId, pattern, flags, testText })
+
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [pattern, flags, testText])
+
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate()
+      workerRef.current = null
+    }
+  }, [])
 
   return (
     <div className="space-y-6">
@@ -28,7 +108,7 @@ export default function RegexTesterTool() {
           <span>Regex Tester &amp; ReDoS Security Guard</span>
         </h1>
         <p className="text-sm text-slate-600 dark:text-zinc-400">
-          Test regular expressions with capture groups and check for catastrophic backtracking (ReDoS) vulnerabilities.
+          Test regular expressions in an isolated Web Worker with a 1s timeout guard and static catastrophic-backtracking analysis.
         </p>
       </header>
 
@@ -62,7 +142,10 @@ export default function RegexTesterTool() {
           }`}
         >
           <div className="font-bold">
-            ReDoS Static Analysis: {redos.risk === 'safe' ? '✅ No nested quantifier patterns detected' : `⚠️ ${redos.risk.toUpperCase()} ReDoS Risk`}
+            ReDoS Static Analysis:{' '}
+            {redos.risk === 'none-detected'
+              ? 'No known risk pattern found (not a guarantee against backtracking)'
+              : `⚠️ ${redos.risk.toUpperCase()} ReDoS Risk`}
           </div>
           {redos.findings.map((f, i) => (
             <div key={i} className="mt-1">• {f}</div>
@@ -77,18 +160,26 @@ export default function RegexTesterTool() {
           className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-3.5 font-mono text-sm"
         />
 
-        {!evalResult.valid ? (
-          <div className="text-xs text-red-500 font-semibold">{evalResult.error}</div>
+        {evalState.running && (
+          <div className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+            Running match in isolated worker…
+          </div>
+        )}
+
+        {!evalState.valid ? (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400 font-semibold">
+            {evalState.error}
+          </div>
         ) : (
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase text-slate-500">
-              Matches ({evalResult.matches.length})
+              Matches ({evalState.matches.length})
             </div>
-            {evalResult.matches.length === 0 ? (
+            {evalState.matches.length === 0 ? (
               <div className="text-xs text-slate-500">No matches found.</div>
             ) : (
               <div className="space-y-2 max-h-60 overflow-y-auto">
-                {evalResult.matches.map((m, idx) => (
+                {evalState.matches.map((m, idx) => (
                   <div
                     key={idx}
                     className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-4 py-2.5 font-mono text-xs space-y-1"

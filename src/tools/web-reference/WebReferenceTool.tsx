@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
+import { useTabParam } from '../../lib/useTabParam'
 
 const HTTP_STATUSES: { code: number; text: string; category: string; note: string }[] = [
   { code: 200, text: 'OK', category: '2xx Success', note: 'Standard successful HTTP response.' },
@@ -45,8 +46,10 @@ const MIME_ENTRIES: { ext: string; mime: string; risk?: string }[] = [
   { ext: '.exe / .dll', mime: 'application/vnd.microsoft.portable-executable', risk: 'Executable binary — block in user uploads' },
 ]
 
+const WEB_REF_TABS = ['http', 'mime', 'keycode'] as const
+
 export default function WebReferenceTool() {
-  const [tab, setTab] = useState<'http' | 'mime' | 'keycode'>('http')
+  const [tab, setTab] = useTabParam(WEB_REF_TABS, 'http')
   const [query, setQuery] = useState('')
   const [lastKey, setLastKey] = useState<{
     key: string

@@ -12,6 +12,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "tauri": "tauri",
+    "tauri:icon": "node script/generate-tauri-icon.mjs",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
   },

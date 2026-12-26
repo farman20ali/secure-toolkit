@@ -1,9 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { decodeHtmlEntities, encodeHtmlEntities, markdownToHtml, sanitizeHtmlSafe } from './html-markdown.logic'
 
+const HTML_MARKDOWN_TABS = ['entities', 'markdown', 'wysiwyg', 'sanitizer'] as const
+
 export default function HtmlMarkdownTool() {
-  const [tab, setTab] = useState<'entities' | 'markdown' | 'wysiwyg' | 'sanitizer'>('entities')
+  const [tab, setTab] = useTabParam(HTML_MARKDOWN_TABS, 'entities')
 
   const [entityInput, setEntityInput] = useState('<script>alert("XSS & Security")</script>')
   const [encodeNonAscii, setEncodeNonAscii] = useState(false)

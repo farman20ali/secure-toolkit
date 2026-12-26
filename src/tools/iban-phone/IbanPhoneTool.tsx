@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { parsePhoneNumber, validateAndParseIban } from './iban-phone.logic'
 
+const IBAN_PHONE_TABS = ['iban', 'phone'] as const
+
 export default function IbanPhoneTool() {
-  const [tab, setTab] = useState<'iban' | 'phone'>('iban')
+  const [tab, setTab] = useTabParam(IBAN_PHONE_TABS, 'iban')
   const [ibanInput, setIbanInput] = useState('DE89 3704 0044 0532 0130 00')
   const [maskPii, setMaskPii] = useState(false)
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { computeTextStats, generateLoremIpsum, obfuscateString, redactSensitivePii } from './text-inspector.logic'
 
@@ -51,10 +52,71 @@ const EMOJI_BANK = [
   { char: '🎉', name: 'celebrate success' },
   { char: '💡', name: 'idea tip' },
   { char: '📌', name: 'pin bookmark' },
+  // Infrastructure, Code & Security
+  { char: '⚙️', name: 'gear settings config options' },
+  { char: '🧰', name: 'toolbox utilities repair' },
+  { char: '🧬', name: 'dna entropy hash' },
+  { char: '🪪', name: 'identity token jwt passkey' },
+  { char: '🗄️', name: 'database storage cabinet sql' },
+  { char: '☁️', name: 'cloud deploy infrastructure' },
+  { char: '🌍', name: 'earth global region ip' },
+  { char: '🧭', name: 'compass router navigation' },
+  { char: '🧱', name: 'firewall brick wall block' },
+  { char: '🪜', name: 'ladder privilege escalation' },
+  { char: '👁️', name: 'eye watch monitor inspect' },
+  { char: '📋', name: 'clipboard copy paste' },
+  { char: '✂️', name: 'cut trim split' },
+  { char: '📎', name: 'attach attachment paperclip' },
+  { char: '📁', name: 'folder directory archive' },
+  { char: '📂', name: 'open folder directory' },
+  { char: '🗑️', name: 'trash delete remove' },
+  { char: '🔔', name: 'bell notification alert' },
+  { char: '🔕', name: 'mute silent no notification' },
+  { char: '📣', name: 'announce broadcast megaphone' },
+  { char: '💬', name: 'chat message comment' },
+  { char: '🔖', name: 'bookmark tag label' },
+  { char: '🏷️', name: 'tag label release' },
+  // Status, Arrows & Navigation
+  { char: '⬆️', name: 'arrow up upload' },
+  { char: '⬇️', name: 'arrow down download' },
+  { char: '⬅️', name: 'arrow left back' },
+  { char: '➡️', name: 'arrow right next forward' },
+  { char: '🔄', name: 'refresh reload sync' },
+  { char: '🔁', name: 'repeat loop retry' },
+  { char: '🔀', name: 'shuffle random mix' },
+  { char: '➕', name: 'plus add create' },
+  { char: '➖', name: 'minus remove subtract' },
+  { char: '❓', name: 'question help unknown' },
+  { char: '❗', name: 'exclamation important error' },
+  { char: '💯', name: 'hundred score perfect' },
+  { char: '⭐', name: 'star favorite bookmark' },
+  { char: '🟢', name: 'green online healthy pass' },
+  { char: '🟡', name: 'yellow warning degraded' },
+  { char: '🔴', name: 'red offline error critical' },
+  { char: '🔵', name: 'blue info circle' },
+  // Hardware, People & Time
+  { char: '⌨️', name: 'keyboard input keycode' },
+  { char: '🖱️', name: 'mouse click pointer' },
+  { char: '🖨️', name: 'printer print output' },
+  { char: '💾', name: 'save disk floppy backup' },
+  { char: '🔌', name: 'plug api socket connect' },
+  { char: '🔋', name: 'battery power energy' },
+  { char: '⏳', name: 'hourglass pending waiting' },
+  { char: '⏰', name: 'alarm clock schedule' },
+  { char: '📅', name: 'date calendar event' },
+  { char: '👤', name: 'user account profile' },
+  { char: '👥', name: 'users team group rbac' },
+  { char: '🏢', name: 'enterprise organization company' },
+  { char: '💳', name: 'credit card billing' },
+  { char: '📈', name: 'chart up growth metrics' },
+  { char: '📉', name: 'chart down drop' },
+  { char: '🧾', name: 'receipt invoice audit log' },
 ]
 
+const TEXT_INSPECTOR_TABS = ['stats-redact', 'lorem', 'emoji'] as const
+
 export default function TextInspectorTool() {
-  const [tab, setTab] = useState<'stats-redact' | 'lorem' | 'emoji'>('stats-redact')
+  const [tab, setTab] = useTabParam(TEXT_INSPECTOR_TABS, 'stats-redact')
 
   // Stats & Redactor
   const [text, setText] = useState(
@@ -152,7 +214,7 @@ export default function TextInspectorTool() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-2">
+            <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase text-slate-500">
                   Smart PII Redacted ({piiResult.findingsCount} masked)
@@ -164,10 +226,10 @@ export default function TextInspectorTool() {
               </pre>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase text-slate-500">Fixed-Edge Obfuscator</span>
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <label>Start:</label>
                   <input
                     type="number"

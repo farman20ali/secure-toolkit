@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
+import { useTabParam } from '../../lib/useTabParam'
 import { aesDecryptText, aesEncryptText, generateEcdsaKeyPair } from './crypto-lab-logic'
 
+const CRYPTO_LAB_TABS = ['aes', 'ecdsa'] as const
+
 export default function CryptoLabTool() {
-  const [activeTab, setActiveTab] = useState<'aes' | 'ecdsa'>('aes')
+  const [activeTab, setActiveTab] = useTabParam(CRYPTO_LAB_TABS, 'aes')
 
   const [aesInput, setAesInput] = useState('Top Secret Sensitive Message 🔐')
   const [aesPassphrase, setAesPassphrase] = useState('MyStrongPassphrase123!')

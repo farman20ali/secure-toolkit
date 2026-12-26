@@ -44,6 +44,31 @@ jobs:
       - run: npm run lint
       - run: npm run test
 
+      - name: Generate Multi-Resolution Tauri Icons (only if missing from repo)
+        if: hashFiles('src-tauri/icons/icon.icns') == ''
+        run: node script/generate-tauri-icon.mjs
+
+      - name: Configure Windows Authenticode Signing (when secrets exist)
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE)) {
+            $pfxPath = Join-Path $env:RUNNER_TEMP 'code-signing.pfx'
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $securePwd = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+            $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation 'Cert:\CurrentUser\My' -Password $securePwd
+            Remove-Item $pfxPath -Force
+            $cfg = Get-Content 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json
+            $cfg.bundle.windows.certificateThumbprint = $cert.Thumbprint
+            $cfg | ConvertTo-Json -Depth 10 | Set-Content 'src-tauri/tauri.conf.json' -Encoding utf8
+            Write-Host "Configured Authenticode signing with thumbprint $($cert.Thumbprint)"
+          } else {
+            Write-Host "No WINDOWS_CERTIFICATE secret configured; building unsigned installer."
+          }
+
       - name: Build Tauri Desktop & Attach to Release on Tag
         uses: tauri-apps/tauri-action@v0
         env:

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import QRCode from 'qrcode'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import {
   analyzeQrSecurity,
@@ -12,13 +13,14 @@ import {
   buildCryptoQrPayload,
 } from './qr-barcode-logic'
 
+const QR_BARCODE_TABS = ['qr-studio', 'qr-scan', 'barcode', 'batch'] as const
+const QR_PAYLOAD_TYPES = ['url', 'wifi', 'totp', 'vcard', 'email', 'sms', 'crypto', 'text'] as const
+
 export default function QrBarcodeTool() {
-  const [activeTab, setActiveTab] = useState<'qr-studio' | 'qr-scan' | 'barcode' | 'batch'>('qr-studio')
+  const [activeTab, setActiveTab] = useTabParam(QR_BARCODE_TABS, 'qr-studio')
 
   // ─── Tab 1: QR Designer Studio State ──────────────────────────────────────
-  const [qrPayloadType, setQrPayloadType] = useState<
-    'url' | 'wifi' | 'totp' | 'vcard' | 'email' | 'sms' | 'crypto' | 'text'
-  >('url')
+  const [qrPayloadType, setQrPayloadType] = useTabParam(QR_PAYLOAD_TYPES, 'url', 'type')
 
   // Inputs
   const [urlInput, setUrlInput] = useState('https://example.com/login')

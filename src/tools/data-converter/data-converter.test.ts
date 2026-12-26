@@ -27,9 +27,13 @@ describe('Phase 4 structured, color, regex, docker, svg, pdf logic', () => {
     expect(contrast.aaaNormal).toBe(true)
   })
 
-  it('evaluates regex matches and flags ReDoS patterns', () => {
+  it('evaluates regex matches and flags nested/double-wrapped ReDoS patterns', () => {
     const redos = analyzeRedosRisk('(a+)+b')
     expect(redos.risk).toBe('high')
+    const nested = analyzeRedosRisk('((a+))+$')
+    expect(nested.risk).toBe('high')
+    const clean = analyzeRedosRisk('^[a-z]+$')
+    expect(clean.risk).toBe('none-detected')
     const matches = evaluateRegexMatches('(\\w+)=(\\d+)', 'g', 'a=1 b=22')
     expect(matches.valid).toBe(true)
     expect(matches.matches).toHaveLength(2)
@@ -43,13 +47,18 @@ describe('Phase 4 structured, color, regex, docker, svg, pdf logic', () => {
     expect(res.findings.some((f) => f.level === 'danger')).toBe(true)
   })
 
-  it('generates and sanitizes SVGs safely', () => {
+  it('generates and sanitizes SVGs against script, animate, and encoded URI bypasses', () => {
     const svg = generateSvgPlaceholder({ width: 200, height: 100, bgColor: '#111', textColor: '#fff', text: 'Hi' })
     expect(svg).toContain('width="200"')
-    const clean = sanitizeSvgSafe('<svg onload="alert(1)"><script>evil()</script><rect width="10" height="10"/></svg>')
+    const clean = sanitizeSvgSafe(
+      '<svg onload="alert(1)"><script>evil()</script><animate onbegin="alert(1)"/><img/src=x/onerror=alert(1)><a xlink:href="java&#x73;cript:alert(1)"><rect width="10" height="10"/></a></svg>',
+    )
     expect(clean.sanitized).not.toContain('script')
     expect(clean.sanitized).not.toContain('onload')
-    expect(clean.warnings.length).toBeGreaterThanOrEqual(2)
+    expect(clean.sanitized).not.toContain('onerror')
+    expect(clean.sanitized).not.toContain('onbegin')
+    expect(clean.sanitized).not.toContain('javascript:')
+    expect(clean.warnings.length).toBeGreaterThanOrEqual(3)
   })
 
   it('inspects PDF signatures and flags embedded JS/OpenAction', () => {
