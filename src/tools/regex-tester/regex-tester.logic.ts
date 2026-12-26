@@ -1,5 +1,6 @@
 export interface RegexMatchItem {
   index: number
+  end: number
   match: string
   groups: string[]
   namedGroups?: Record<string, string>
@@ -8,6 +9,11 @@ export interface RegexMatchItem {
 export interface RedosRiskReport {
   risk: 'none-detected' | 'medium' | 'high'
   findings: string[]
+}
+
+export interface RegexTokenExplanation {
+  token: string
+  description: string
 }
 
 function readQuantifierAfter(pattern: string, idx: number): { isUnboundedOrMulti: boolean; endIdx: number } | null {
@@ -116,30 +122,230 @@ export function analyzeRedosRisk(pattern: string): RedosRiskReport {
   return { risk, findings: uniqueFindings }
 }
 
+const ESCAPE_DESCRIPTIONS: Record<string, string> = {
+  '\\d': 'Digit character [0-9]',
+  '\\D': 'Non-digit character [^0-9]',
+  '\\w': 'Word character [A-Za-z0-9_]',
+  '\\W': 'Non-word character',
+  '\\s': 'Whitespace character (space, tab, newline)',
+  '\\S': 'Non-whitespace character',
+  '\\b': 'Word boundary position',
+  '\\B': 'Non-word boundary position',
+  '\\n': 'Newline character',
+  '\\r': 'Carriage return',
+  '\\t': 'Tab character',
+}
+
+/**
+ * Generates a token-by-token human-readable explanation of a regex pattern (Regex101-style).
+ */
+export function explainRegexPattern(pattern: string): RegexTokenExplanation[] {
+  const out: RegexTokenExplanation[] = []
+  let i = 0
+  let groupCounter = 0
+
+  while (i < pattern.length) {
+    const ch = pattern[i]!
+
+    if (ch === '\\' && i + 1 < pattern.length) {
+      const two = pattern.slice(i, i + 2)
+      out.push({
+        token: two,
+        description: ESCAPE_DESCRIPTIONS[two] ?? `Escaped literal "${pattern[i + 1]}"`,
+      })
+      i += 2
+      continue
+    }
+
+    if (ch === '[') {
+      let j = i + 1
+      while (j < pattern.length) {
+        if (pattern[j] === '\\') {
+          j += 2
+          continue
+        }
+        if (pattern[j] === ']') {
+          j++
+          break
+        }
+        j++
+      }
+      const cls = pattern.slice(i, j)
+      const negated = cls.startsWith('[^')
+      out.push({
+        token: cls,
+        description: `${negated ? 'Negated character class — matches any character NOT in' : 'Character class — matches any single character in'} ${cls}`,
+      })
+      i = j
+      continue
+    }
+
+    if (ch === '(') {
+      const rest = pattern.slice(i)
+      const named = rest.match(/^\(\?<([A-Za-z0-9_]+)>/)
+      if (named) {
+        groupCounter++
+        out.push({
+          token: named[0],
+          description: `Named capturing group #${groupCounter} "${named[1]}"`,
+        })
+        i += named[0].length
+      } else if (rest.startsWith('(?:')) {
+        out.push({ token: '(?:', description: 'Non-capturing group start' })
+        i += 3
+      } else if (rest.startsWith('(?=')) {
+        out.push({ token: '(?=', description: 'Positive lookahead assertion' })
+        i += 3
+      } else if (rest.startsWith('(?!')) {
+        out.push({ token: '(?!', description: 'Negative lookahead assertion' })
+        i += 3
+      } else if (rest.startsWith('(?<=')) {
+        out.push({ token: '(?<=', description: 'Positive lookbehind assertion' })
+        i += 4
+      } else if (rest.startsWith('(?<!')) {
+        out.push({ token: '(?<!', description: 'Negative lookbehind assertion' })
+        i += 4
+      } else {
+        groupCounter++
+        out.push({ token: '(', description: `Capturing group #${groupCounter} start` })
+        i++
+      }
+      continue
+    }
+
+    if (ch === ')') {
+      out.push({ token: ')', description: 'Group end' })
+      i++
+      continue
+    }
+
+    if (ch === '^') {
+      out.push({ token: '^', description: 'Start of string or line (with /m flag)' })
+      i++
+      continue
+    }
+
+    if (ch === '$') {
+      out.push({ token: '$', description: 'End of string or line (with /m flag)' })
+      i++
+      continue
+    }
+
+    if (ch === '.') {
+      out.push({ token: '.', description: 'Wildcard — matches any character (except newline without /s)' })
+      i++
+      continue
+    }
+
+    if (ch === '|') {
+      out.push({ token: '|', description: 'Alternation (OR) — matches previous or next branch' })
+      i++
+      continue
+    }
+
+    if (ch === '+' || ch === '*' || ch === '?') {
+      const lazy = pattern[i + 1] === '?'
+      const tok = lazy ? `${ch}?` : ch
+      const label =
+        ch === '+'
+          ? '1 or more times'
+          : ch === '*'
+            ? '0 or more times'
+            : '0 or 1 time (optional)'
+      out.push({
+        token: tok,
+        description: `Quantifier: matches ${label}${lazy ? ' (lazy / non-greedy)' : ' (greedy)'}`,
+      })
+      i += tok.length
+      continue
+    }
+
+    if (ch === '{') {
+      const m = pattern.slice(i).match(/^\{(\d+)(?:,(\d*))?\}\??/)
+      if (m) {
+        const min = m[1]
+        const max = m[2]
+        const desc =
+          max === undefined
+            ? `Exactly ${min} times`
+            : max === ''
+              ? `${min} or more times`
+              : `Between ${min} and ${max} times`
+        out.push({
+          token: m[0],
+          description: `Quantifier: ${desc}${m[0].endsWith('?') ? ' (lazy)' : ''}`,
+        })
+        i += m[0].length
+        continue
+      }
+    }
+
+    // Group consecutive literal characters
+    let j = i + 1
+    while (j < pattern.length && !'\\[(^$.|+*{)?'.includes(pattern[j]!)) {
+      j++
+    }
+    const lit = pattern.slice(i, j)
+    out.push({ token: lit, description: `Matches literal "${lit}"` })
+    i = j
+  }
+
+  return out
+}
+
 export function evaluateRegexMatches(
   pattern: string,
   flags: string,
   testText: string,
-): { valid: boolean; matches: RegexMatchItem[]; error?: string } {
-  if (!pattern) return { valid: true, matches: [] }
+  replacement?: string,
+): {
+  valid: boolean
+  matches: RegexMatchItem[]
+  substituted?: string
+  durationMs: number
+  error?: string
+} {
+  if (!pattern) return { valid: true, matches: [], substituted: testText, durationMs: 0 }
+  const started = performance.now()
   try {
-    const safeFlags = flags.includes('g') ? flags : `${flags}g`
-    const re = new RegExp(pattern, safeFlags)
+    const cleanFlags = Array.from(new Set(flags.replace(/[^gimsuvyd]/g, '').split(''))).join('')
+    const execFlags = cleanFlags.includes('g') ? cleanFlags : `${cleanFlags}g`
+    const re = new RegExp(pattern, execFlags)
     const matches: RegexMatchItem[] = []
     let m: RegExpExecArray | null
     let guard = 0
-    while ((m = re.exec(testText)) !== null && guard < 500) {
+    const maxMatches = cleanFlags.includes('g') ? 500 : 1
+
+    while ((m = re.exec(testText)) !== null && guard < maxMatches) {
       guard++
       matches.push({
         index: m.index,
+        end: m.index + m[0].length,
         match: m[0],
         groups: m.slice(1).map((g) => g ?? ''),
         namedGroups: m.groups ? { ...m.groups } : undefined,
       })
       if (m[0] === '') re.lastIndex++
     }
-    return { valid: true, matches }
+
+    let substituted: string | undefined
+    if (replacement !== undefined) {
+      const replaceRe = new RegExp(pattern, cleanFlags)
+      substituted = testText.replace(replaceRe, replacement)
+    }
+
+    return {
+      valid: true,
+      matches,
+      substituted,
+      durationMs: Number((performance.now() - started).toFixed(2)),
+    }
   } catch (e) {
-    return { valid: false, matches: [], error: e instanceof Error ? e.message : String(e) }
+    return {
+      valid: false,
+      matches: [],
+      durationMs: Number((performance.now() - started).toFixed(2)),
+      error: e instanceof Error ? e.message : String(e),
+    }
   }
 }

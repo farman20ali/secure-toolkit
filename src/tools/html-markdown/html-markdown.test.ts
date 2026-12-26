@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodeHtmlEntities, encodeHtmlEntities, markdownToHtml, sanitizeHtmlSafe } from './html-markdown.logic'
+import { decodeHtmlEntities, encodeHtmlEntities, htmlToMarkdown, markdownToHtml, sanitizeHtmlSafe } from './html-markdown.logic'
 import { parsePhoneNumber, validateAndParseIban } from '../iban-phone/iban-phone.logic'
 import { auditChmodSecurity, chmodMatrixToOctal, chmodMatrixToSymbolic, chmodOctalToMatrix } from '../chmod-ports/chmod-ports.logic'
 import { analyzeCronExpression, transformList } from '../cron-list/cron-list.logic'
@@ -18,11 +18,20 @@ describe('Phase 3 web, iban, chmod, and cron logic', () => {
     expect(san.sanitized).not.toContain('javascript:')
     expect(san.removedWarnings.length).toBeGreaterThanOrEqual(3)
 
-    const md = markdownToHtml('# Title\n\n- **Bold** [bad](java&#x73;cript:alert(1))\n\n<img/src="x"/onerror=alert(1)>')
+    const md = markdownToHtml('# Title\n\n- **Bold** ~~Old~~ [bad](java&#x73;cript:alert(1))\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n<img/src="x"/onerror=alert(1)>')
     expect(md.html).toContain('<h1>Title</h1>')
     expect(md.html).toContain('<strong>Bold</strong>')
+    expect(md.html).toContain('<del>Old</del>')
+    expect(md.html).toContain('<table>')
     expect(md.html).not.toContain('javascript:')
     expect(md.html).not.toContain('onerror')
+
+    const roundTrip = htmlToMarkdown('<h2>Notes</h2><p>Hello <strong>World</strong></p><ul><li>One</li><li>Two</li></ul><script>evil()</script>')
+    expect(roundTrip.markdown).toContain('## Notes')
+    expect(roundTrip.markdown).toContain('**World**')
+    expect(roundTrip.markdown).toContain('- One')
+    expect(roundTrip.markdown).not.toContain('evil()')
+    expect(roundTrip.warnings.length).toBeGreaterThanOrEqual(1)
   })
 
   it('validates IBAN via MOD-97 and parses phone numbers', () => {

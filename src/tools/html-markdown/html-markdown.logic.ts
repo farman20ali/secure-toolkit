@@ -128,7 +128,8 @@ export function sanitizeHtmlSafe(rawHtml: string): { sanitized: string; removedW
 }
 
 /**
- * Lightweight deterministic Markdown → HTML converter (headings, lists, code, links, emphasis).
+ * Extended deterministic Markdown → HTML converter supporting headings, GFM tables,
+ * fenced code blocks, task lists, blockquotes, images, links, bold/italic/strikethrough, and hrs.
  * Runs DOM-based sanitization by default.
  */
 export function markdownToHtml(md: string, sanitize = true): { html: string; warnings: string[] } {
@@ -137,6 +138,7 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
   let inCodeBlock = false
   let inUl = false
   let inOl = false
+  let inBlockquote = false
 
   const closeLists = () => {
     if (inUl) {
@@ -149,22 +151,64 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
     }
   }
 
-  const formatInline = (text: string) =>
-    text
-      .replace(/`([^`]+)`/g, (_m, c: string) => `<code>${encodeHtmlEntities(c)}</code>`)
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+  const closeBlockquote = () => {
+    if (inBlockquote) {
+      out.push('</blockquote>')
+      inBlockquote = false
+    }
+  }
+
+  const formatInline = (text: string) => {
+    const codeSpans: string[] = []
+    let work = text.replace(/`([^`]+)`/g, (_m, c: string) => {
+      const idx = codeSpans.length
+      codeSpans.push(`<code>${encodeHtmlEntities(c)}</code>`)
+      return `%%SEC_CODE_SPAN_${idx}%%`
+    })
+
+    work = work
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt: string, url: string) => {
+        const cleanUrl = url.trim()
+        const safeSrc = isSafeSanitizedUrl(cleanUrl, true) ? encodeHtmlEntities(cleanUrl) : ''
+        return `<img src="${safeSrc}" alt="${encodeHtmlEntities(alt)}" />`
+      })
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, url: string) => {
-        const safeHref = isSafeSanitizedUrl(url, false) ? encodeHtmlEntities(url) : '#'
+        const cleanUrl = url.trim()
+        const safeHref = isSafeSanitizedUrl(cleanUrl, false) ? encodeHtmlEntities(cleanUrl) : '#'
         return `<a href="${safeHref}" rel="noopener noreferrer">${label}</a>`
       })
+      .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+      .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
+      .replace(/\b_([^_]+)_\b/g, '<em>$1</em>')
 
-  for (const line of lines) {
+    return work.replace(/%%SEC_CODE_SPAN_(\d+)%%/g, (_m, idxStr: string) => codeSpans[Number(idxStr)] ?? '')
+  }
+
+  const splitTableRow = (line: string): string[] =>
+    line
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((cell) => cell.trim())
+
+  const isTableDivider = (line: string): boolean => {
+    const cells = splitTableRow(line)
+    return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c))
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+
     if (line.trim().startsWith('```')) {
       closeLists()
+      closeBlockquote()
       if (!inCodeBlock) {
         inCodeBlock = true
-        out.push('<pre><code>')
+        const lang = line.trim().slice(3).trim().replace(/[^a-zA-Z0-9_-]/g, '')
+        out.push(lang ? `<pre><code class="language-${lang}">` : '<pre><code>')
       } else {
         inCodeBlock = false
         out.push('</code></pre>')
@@ -177,13 +221,45 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
       continue
     }
 
+    // GFM Table detection: header row + separator row
+    if (line.includes('|') && i + 1 < lines.length && lines[i + 1]!.includes('|') && isTableDivider(lines[i + 1]!)) {
+      closeLists()
+      closeBlockquote()
+      const headers = splitTableRow(line)
+      out.push('<table>')
+      out.push('<thead><tr>' + headers.map((h) => `<th>${formatInline(h)}</th>`).join('') + '</tr></thead>')
+      out.push('<tbody>')
+      i += 2
+      while (i < lines.length && lines[i]!.includes('|') && lines[i]!.trim()) {
+        const cols = splitTableRow(lines[i]!)
+        out.push('<tr>' + headers.map((_h, idx) => `<td>${formatInline(cols[idx] ?? '')}</td>`).join('') + '</tr>')
+        i++
+      }
+      i--
+      out.push('</tbody></table>')
+      continue
+    }
+
     const heading = line.match(/^(#{1,6})\s+(.+)$/)
     if (heading) {
       closeLists()
+      closeBlockquote()
       const level = heading[1]!.length
       out.push(`<h${level}>${formatInline(heading[2]!)}</h${level}>`)
       continue
     }
+
+    const bqMatch = line.match(/^\s*>\s?(.*)$/)
+    if (bqMatch) {
+      closeLists()
+      if (!inBlockquote) {
+        out.push('<blockquote>')
+        inBlockquote = true
+      }
+      if (bqMatch[1]!.trim()) out.push(`<p>${formatInline(bqMatch[1]!)}</p>`)
+      continue
+    }
+    closeBlockquote()
 
     const ulMatch = line.match(/^\s*[-*+]\s+(.+)$/)
     if (ulMatch) {
@@ -195,7 +271,14 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
         out.push('<ul>')
         inUl = true
       }
-      out.push(`<li>${formatInline(ulMatch[1]!)}</li>`)
+      const itemBody = ulMatch[1]!
+      const taskMatch = itemBody.match(/^\[( |x|X)\]\s+(.+)$/)
+      if (taskMatch) {
+        const checked = taskMatch[1]!.toLowerCase() === 'x'
+        out.push(`<li>${checked ? '☑' : '☐'} ${formatInline(taskMatch[2]!)}</li>`)
+      } else {
+        out.push(`<li>${formatInline(itemBody)}</li>`)
+      }
       continue
     }
 
@@ -214,15 +297,14 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
     }
 
     closeLists()
-    if (line.trim().startsWith('> ')) {
-      out.push(`<blockquote>${formatInline(line.trim().slice(2))}</blockquote>`)
-    } else if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
       out.push('<hr />')
     } else if (line.trim()) {
       out.push(`<p>${formatInline(line.trim())}</p>`)
     }
   }
   closeLists()
+  closeBlockquote()
   if (inCodeBlock) out.push('</code></pre>')
 
   const rawHtml = out.join('\n')
@@ -231,4 +313,140 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
     return { html: res.sanitized, warnings: res.removedWarnings }
   }
   return { html: rawHtml, warnings: [] }
+}
+
+const STRIPPED_HTML_TO_MD_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed'])
+
+function nodeChildrenToMd(node: Node, listDepth = 0): string {
+  return Array.from(node.childNodes)
+    .map((child) => domNodeToMarkdown(child, listDepth))
+    .join('')
+}
+
+function domNodeToMarkdown(node: Node, listDepth = 0): string {
+  if (node.nodeType === 3) {
+    // Text node: collapse runs of whitespace inside prose
+    return (node.textContent ?? '').replace(/\s+/g, ' ')
+  }
+  if (node.nodeType !== 1) return ''
+
+  const el = node as Element
+  const tag = el.tagName.toLowerCase()
+  if (STRIPPED_HTML_TO_MD_TAGS.has(tag)) return ''
+
+  switch (tag) {
+    case 'h1':
+    case 'h2':
+    case 'h3':
+    case 'h4':
+    case 'h5':
+    case 'h6': {
+      const level = Number(tag.slice(1))
+      return `\n${'#'.repeat(level)} ${nodeChildrenToMd(el, listDepth).trim()}\n\n`
+    }
+    case 'p': {
+      const inner = nodeChildrenToMd(el, listDepth).trim()
+      return inner ? `\n${inner}\n\n` : ''
+    }
+    case 'br':
+      return '  \n'
+    case 'hr':
+      return '\n---\n\n'
+    case 'strong':
+    case 'b': {
+      const inner = nodeChildrenToMd(el, listDepth).trim()
+      return inner ? `**${inner}**` : ''
+    }
+    case 'em':
+    case 'i': {
+      const inner = nodeChildrenToMd(el, listDepth).trim()
+      return inner ? `*${inner}*` : ''
+    }
+    case 'del':
+    case 's': {
+      const inner = nodeChildrenToMd(el, listDepth).trim()
+      return inner ? `~~${inner}~~` : ''
+    }
+    case 'code': {
+      if (el.parentElement?.tagName.toLowerCase() === 'pre') {
+        return el.textContent ?? ''
+      }
+      const txt = (el.textContent ?? '').replace(/`/g, '\\`')
+      return txt ? `\`${txt}\`` : ''
+    }
+    case 'pre': {
+      const codeChild = el.querySelector('code')
+      const cls = codeChild?.getAttribute('class') ?? ''
+      const lang = cls.match(/language-([a-zA-Z0-9_-]+)/)?.[1] ?? ''
+      const rawCode = (codeChild?.textContent ?? el.textContent ?? '').replace(/\n$/, '')
+      return `\n\`\`\`${lang}\n${rawCode}\n\`\`\`\n\n`
+    }
+    case 'blockquote': {
+      const inner = nodeChildrenToMd(el, listDepth).trim()
+      if (!inner) return ''
+      const quoted = inner
+        .split('\n')
+        .map((line) => `> ${line}`)
+        .join('\n')
+      return `\n${quoted}\n\n`
+    }
+    case 'a': {
+      const href = el.getAttribute('href') ?? ''
+      const label = nodeChildrenToMd(el, listDepth).trim() || href
+      const safeHref = isSafeSanitizedUrl(href, false) ? href : '#'
+      return `[${label}](${safeHref})`
+    }
+    case 'img': {
+      const src = el.getAttribute('src') ?? ''
+      const alt = el.getAttribute('alt') ?? ''
+      if (!isSafeSanitizedUrl(src, true)) return ''
+      return `![${alt}](${src})`
+    }
+    case 'ul':
+    case 'ol': {
+      const ordered = tag === 'ol'
+      const indent = '  '.repeat(listDepth)
+      let idx = 1
+      const items = Array.from(el.children)
+        .filter((c) => c.tagName.toLowerCase() === 'li')
+        .map((li) => {
+          const marker = ordered ? `${idx++}. ` : '- '
+          const content = nodeChildrenToMd(li, listDepth + 1)
+            .replace(/\n{2,}/g, '\n')
+            .trim()
+          return `${indent}${marker}${content}`
+        })
+      return `${listDepth === 0 ? '\n' : '\n'}${items.join('\n')}${listDepth === 0 ? '\n\n' : ''}`
+    }
+    case 'table': {
+      const rows = Array.from(el.querySelectorAll('tr'))
+      if (rows.length === 0) return ''
+      const matrix = rows.map((tr) =>
+        Array.from(tr.children)
+          .filter((c) => c.tagName.toLowerCase() === 'th' || c.tagName.toLowerCase() === 'td')
+          .map((cell) => nodeChildrenToMd(cell, listDepth).replace(/\s+/g, ' ').trim()),
+      )
+      const colCount = Math.max(...matrix.map((r) => r.length), 1)
+      const padRow = (r: string[]) => `| ${Array.from({ length: colCount }, (_v, i) => r[i] ?? '').join(' | ')} |`
+      const header = padRow(matrix[0] ?? [])
+      const sep = `| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`
+      const body = matrix.slice(1).map(padRow)
+      return `\n${[header, sep, ...body].join('\n')}\n\n`
+    }
+    default:
+      return nodeChildrenToMd(el, listDepth)
+  }
+}
+
+/**
+ * Converts HTML into clean Markdown using DOMParser while dropping dangerous elements.
+ */
+export function htmlToMarkdown(rawHtml: string): { markdown: string; warnings: string[] } {
+  if (!rawHtml.trim()) return { markdown: '', warnings: [] }
+  const cleaned = sanitizeHtmlSafe(rawHtml)
+  const doc = new DOMParser().parseFromString(cleaned.sanitized, 'text/html')
+  const md = nodeChildrenToMd(doc.body, 0)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  return { markdown: md, warnings: cleaned.removedWarnings }
 }

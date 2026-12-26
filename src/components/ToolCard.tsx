@@ -51,10 +51,10 @@ export function ToolCard({ tool, isFavorite = false, onToggleFavorite }: ToolCar
                   e.stopPropagation()
                   onToggleFavorite(tool.id)
                 }}
-                className={`rounded-md px-1.5 py-0.5 text-sm leading-none transition ${
+                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-sm leading-none transition ${
                   isFavorite
-                    ? 'text-amber-500 hover:text-amber-400'
-                    : 'text-slate-300 hover:text-amber-400 dark:text-zinc-600 dark:hover:text-amber-400'
+                    ? 'border-amber-500/50 bg-amber-500/15 text-amber-500 hover:bg-amber-500/25 shadow-2xs'
+                    : 'border-slate-300 bg-slate-100 text-slate-600 hover:border-amber-400 hover:text-amber-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-amber-400 dark:hover:text-amber-400'
                 }`}
               >
                 {isFavorite ? '★' : '☆'}

@@ -9,7 +9,12 @@ import {
 
 describe('IBAN Studio & Global Phone Parser', () => {
   it('validates IBANs with country name, bank lookup, and generates valid IBANs', () => {
-    expect(IBAN_SPECS.length).toBeGreaterThanOrEqual(70)
+    expect(IBAN_SPECS.length).toBeGreaterThanOrEqual(80)
+
+    const om = generateIban({ countryCode: 'OM', bankCode: 'BMUS', accountNumber: '1234567890123456' })
+    expect(om.ok).toBe(true)
+    expect(om.countryName).toBe('Oman')
+    expect(om.bankName).toBe('Bank Muscat')
 
     const de = validateAndParseIban('DE89 3704 0044 0532 0130 00')
     expect(de.valid).toBe(true)
@@ -55,6 +60,10 @@ describe('IBAN Studio & Global Phone Parser', () => {
     expect(zongNational.valid).toBe(true)
     expect(zongNational.e164).toBe('+923157654321')
     expect(zongNational.operatorGuess).toContain('Zong')
+
+    const onic = parsePhoneNumber('+92 364 1234567', 'PK')
+    expect(onic.valid).toBe(true)
+    expect(onic.operatorGuess).toContain('Onic')
 
     const scom = parsePhoneNumber('+92 355 1234567', 'PK')
     expect(scom.operatorGuess).toContain('SCOM')

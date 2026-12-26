@@ -50,25 +50,48 @@ export default function LinkUaDecoderTool() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-3 border-b border-slate-200 dark:border-zinc-800 pb-3">
-        {[
-          { id: 'safelink', label: 'SafeLink & Tracker Cleaner' },
-          { id: 'email', label: 'Email Normalizer & Spoof Audit' },
-          { id: 'ua', label: 'User-Agent Parser' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id as 'safelink' | 'email' | 'ua')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.id
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-100 text-slate-700 dark:bg-zinc-900 dark:text-zinc-300'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800 pb-3">
+        <div className="flex flex-wrap gap-3">
+          {[
+            { id: 'safelink', label: 'SafeLink & Tracker Cleaner' },
+            { id: 'email', label: 'Email Normalizer & Spoof Audit' },
+            { id: 'ua', label: 'User-Agent Parser' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as 'safelink' | 'email' | 'ua')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === t.id
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (tab === 'safelink') {
+              setSafeLinkInput(
+                'https://nam10.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fsecurity%3Fref%3Dmail%26utm_source%3Doutlook%26fbclid%3D12345&data=abc',
+              )
+            } else if (tab === 'email') {
+              setEmailInput('Alice.Smith+alerts@googlemail.com')
+            } else {
+              setUaInput(
+                typeof navigator !== 'undefined'
+                  ? navigator.userAgent
+                  : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+              )
+            }
+          }}
+          className="rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+        >
+          ↺ Reset Tab
+        </button>
       </div>
 
       {tab === 'safelink' && (

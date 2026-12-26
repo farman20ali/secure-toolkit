@@ -12,6 +12,11 @@ import {
 
 const CALCULATOR_TABS = ['percentage', 'eta'] as const
 
+function toLocalDateTimeValue(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export default function CalculatorsTool() {
   const [tab, setTab] = useTabParam(CALCULATOR_TABS, 'percentage')
 
@@ -28,6 +33,7 @@ export default function CalculatorsTool() {
   const [sizeUnit, setSizeUnit] = useState('GB')
   const [speedVal, setSpeedVal] = useState(100)
   const [speedUnit, setSpeedUnit] = useState('Mbps')
+  const [startTimeInput, setStartTimeInput] = useState(() => toLocalDateTimeValue())
 
   const r1 = useMemo(() => percentageOf(p1, t1), [p1, t1])
   const r2 = useMemo(() => {
@@ -47,13 +53,21 @@ export default function CalculatorsTool() {
     }
   }, [from3, to3])
 
+  const startTimestampMs = useMemo(() => {
+    const parsed = startTimeInput ? new Date(startTimeInput).getTime() : NaN
+    return Number.isFinite(parsed) ? parsed : Date.now()
+  }, [startTimeInput])
+
   const etaResult = useMemo(() => {
     try {
-      return { ok: true as const, data: calculateTransferEta(sizeVal, sizeUnit, speedVal, speedUnit) }
+      return {
+        ok: true as const,
+        data: calculateTransferEta(sizeVal, sizeUnit, speedVal, speedUnit, startTimestampMs),
+      }
     } catch (e) {
       return { ok: false as const, error: e instanceof Error ? e.message : String(e) }
     }
-  }, [sizeVal, sizeUnit, speedVal, speedUnit])
+  }, [sizeVal, sizeUnit, speedVal, speedUnit, startTimestampMs])
 
   return (
     <div className="space-y-6">
@@ -67,24 +81,48 @@ export default function CalculatorsTool() {
         </p>
       </header>
 
-      <div className="flex gap-4 border-b border-slate-200 dark:border-zinc-800">
-        {[
-          { id: 'percentage', label: 'Percentage Calculator' },
-          { id: 'eta', label: 'Transfer Time & ETA Calculator' },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id as 'percentage' | 'eta')}
-            className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
-              tab === item.id
-                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 dark:text-zinc-500 hover:text-slate-800 dark:hover:text-zinc-200'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800">
+        <div className="flex gap-4">
+          {[
+            { id: 'percentage', label: 'Percentage Calculator' },
+            { id: 'eta', label: 'Transfer Time & ETA Calculator' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id as 'percentage' | 'eta')}
+              className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
+                tab === item.id
+                  ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                  : 'border-transparent text-slate-500 dark:text-zinc-500 hover:text-slate-800 dark:hover:text-zinc-200'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (tab === 'percentage') {
+              setP1(15)
+              setT1(250)
+              setPart2(45)
+              setTotal2(180)
+              setFrom3(120)
+              setTo3(156)
+            } else {
+              setSizeVal(4.7)
+              setSizeUnit('GB')
+              setSpeedVal(100)
+              setSpeedUnit('Mbps')
+              setStartTimeInput(toLocalDateTimeValue())
+            }
+          }}
+          className="mb-2 rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+        >
+          ↺ Reset {tab === 'percentage' ? 'Percentages' : 'ETA'}
+        </button>
       </div>
 
       {tab === 'percentage' ? (
@@ -217,10 +255,31 @@ export default function CalculatorsTool() {
                 </select>
               </div>
             </div>
+            <div className="space-y-2 sm:col-span-2">
+              <div className="flex items-center justify-between">
+                <label htmlFor="eta-start-time" className="block text-xs font-semibold text-slate-600 dark:text-zinc-400">
+                  Starting Date &amp; Time (Local)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setStartTimeInput(toLocalDateTimeValue())}
+                  className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                >
+                  Use Current Time
+                </button>
+              </div>
+              <input
+                id="eta-start-time"
+                type="datetime-local"
+                value={startTimeInput}
+                onChange={(e) => setStartTimeInput(e.target.value)}
+                className="w-full sm:w-80 rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 font-mono text-sm"
+              />
+            </div>
           </div>
 
           {etaResult.ok ? (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4">
                 <div className="text-[11px] uppercase tracking-wider text-slate-500">Estimated Duration</div>
                 <div className="mt-1 font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -231,6 +290,12 @@ export default function CalculatorsTool() {
                 <div className="text-[11px] uppercase tracking-wider text-slate-500">Throughput</div>
                 <div className="mt-1 font-mono text-sm font-bold text-slate-800 dark:text-zinc-200">
                   {(etaResult.data.bytesPerSecond / 1e6).toFixed(2)} MB/s ({etaResult.data.megabitsPerSecond.toFixed(2)} Mbps)
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4">
+                <div className="text-[11px] uppercase tracking-wider text-slate-500">Estimated Finish (Local)</div>
+                <div className="mt-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 break-all">
+                  {new Date(etaResult.data.estimatedArrivalIso).toLocaleString()}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4">

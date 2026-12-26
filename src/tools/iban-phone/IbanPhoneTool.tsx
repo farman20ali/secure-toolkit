@@ -110,10 +110,32 @@ export default function IbanPhoneTool() {
           ))}
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-          <input type="checkbox" checked={maskPii} onChange={(e) => setMaskPii(e.target.checked)} />
-          Mask sensitive digits (screenshot-safe)
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input type="checkbox" checked={maskPii} onChange={(e) => setMaskPii(e.target.checked)} />
+            Mask sensitive digits (screenshot-safe)
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              if (tab === 'iban') {
+                setIbanInput('DE89 3704 0044 0532 0130 00')
+                setGenCountrySearch('')
+                setGenCountryCode('PK')
+                setGenBankCode('HABB')
+                setGenUseCustomBank(false)
+                setGenAccountNumber('0001234567890101')
+              } else {
+                setPhoneInput('+92 300 1234567')
+                setCountrySearch('')
+                setSelectedIso2('PK')
+              }
+            }}
+            className="rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+          >
+            ↺ Reset {tab === 'iban' ? 'IBAN' : 'Phone'}
+          </button>
+        </div>
       </div>
 
       {tab === 'iban' ? (

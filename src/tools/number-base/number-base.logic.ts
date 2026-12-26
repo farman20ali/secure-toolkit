@@ -53,11 +53,8 @@ const ROMAN_PAIRS: [number, string][] = [
   [1, 'I'],
 ]
 
-export function toRomanNumeral(num: number): string {
-  if (!Number.isInteger(num) || num < 1 || num > 3999) {
-    throw new Error('Roman numerals support integers from 1 to 3999')
-  }
-  let remaining = num
+function encodeStandardChunk(n: number): string {
+  let remaining = n
   let result = ''
   for (const [val, sym] of ROMAN_PAIRS) {
     while (remaining >= val) {
@@ -66,6 +63,40 @@ export function toRomanNumeral(num: number): string {
     }
   }
   return result
+}
+
+function addOverline(str: string): string {
+  return Array.from(str)
+    .map((ch) => `${ch}\u0304`)
+    .join('')
+}
+
+/**
+ * Extended Roman numeral converter supporting 1 to 3,999,999 using standard
+ * additive/subtractive numerals (1–3999) plus Vinculum (overline ×1,000) for >= 4000.
+ */
+export function toRomanNumeral(num: number): string {
+  if (!Number.isInteger(num) || num < 1 || num > 3_999_999) {
+    throw new Error('Extended Roman numerals support integers from 1 to 3,999,999')
+  }
+  if (num <= 3999) {
+    return encodeStandardChunk(num)
+  }
+  const thousands = Math.floor(num / 1000)
+  const remainder = num % 1000
+  const highStr = encodeStandardChunk(thousands)
+  const lowStr = remainder > 0 ? encodeStandardChunk(remainder) : ''
+  return `${addOverline(highStr)}${lowStr}`
+}
+
+export function toRomanParenthesized(num: number): string {
+  if (!Number.isInteger(num) || num < 1 || num > 3_999_999) {
+    throw new Error('Extended Roman numerals support integers from 1 to 3,999,999')
+  }
+  if (num <= 3999) return encodeStandardChunk(num)
+  const thousands = Math.floor(num / 1000)
+  const remainder = num % 1000
+  return `(${encodeStandardChunk(thousands)})${remainder > 0 ? encodeStandardChunk(remainder) : ''}`
 }
 
 const ROMAN_VALUES: Record<string, number> = {
@@ -78,18 +109,68 @@ const ROMAN_VALUES: Record<string, number> = {
   M: 1000,
 }
 
-export function fromRomanNumeral(roman: string): number {
-  const s = roman.trim().toUpperCase()
-  if (!s) throw new Error('Roman numeral is empty')
-  if (!/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(s)) {
-    throw new Error('Invalid Roman numeral syntax')
+const STANDARD_REGEX = /^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/
+
+function decodeStandardChunk(chunk: string): number {
+  if (!STANDARD_REGEX.test(chunk)) {
+    throw new Error(`Invalid Roman numeral syntax "${chunk}"`)
   }
   let total = 0
-  for (let i = 0; i < s.length; i++) {
-    const curr = ROMAN_VALUES[s[i]!]!
-    const next = ROMAN_VALUES[s[i + 1] ?? ''] ?? 0
+  for (let i = 0; i < chunk.length; i++) {
+    const curr = ROMAN_VALUES[chunk[i]!]!
+    const next = ROMAN_VALUES[chunk[i + 1] ?? ''] ?? 0
     if (curr < next) total -= curr
     else total += curr
+  }
+  return total
+}
+
+/**
+ * Parses standard Roman numerals (I..MMMCMXCIX) AND extended Vinculum overline
+ * (`V̅`, `I\u0304`) or parenthesized thousands (`(V)`, `(XLII)CXXIII`) up to 3,999,999.
+ */
+export function fromRomanNumeral(roman: string): number {
+  const trimmed = roman.trim()
+  if (!trimmed) throw new Error('Roman numeral is empty')
+
+  // Support parenthesized thousands like (IV)CC -> high: IV, low: CC
+  const parenMatch = trimmed.match(/^\(([IVXLCDMivxlcdm]+)\)([IVXLCDMivxlcdm]*)$/)
+  if (parenMatch) {
+    const high = decodeStandardChunk(parenMatch[1]!.toUpperCase())
+    const low = parenMatch[2] ? decodeStandardChunk(parenMatch[2].toUpperCase()) : 0
+    return high * 1000 + low
+  }
+
+  // Parse combining overline (\u0304) and macrons per character
+  const chars = Array.from(trimmed.normalize('NFD'))
+  let highChunk = ''
+  let lowChunk = ''
+  let switchedToLow = false
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]!
+    if (ch === '\u0304' || ch === '\u0305') continue
+    const upper = ch.toUpperCase()
+    if (!(upper in ROMAN_VALUES)) {
+      throw new Error(`Unexpected Roman character "${ch}"`)
+    }
+    const hasOverline = chars[i + 1] === '\u0304' || chars[i + 1] === '\u0305'
+    if (hasOverline) {
+      if (switchedToLow) {
+        throw new Error('Overline (×1000) symbols must precede standard low-order numerals')
+      }
+      highChunk += upper
+    } else {
+      switchedToLow = true
+      lowChunk += upper
+    }
+  }
+
+  const highVal = highChunk ? decodeStandardChunk(highChunk) * 1000 : 0
+  const lowVal = lowChunk ? decodeStandardChunk(lowChunk) : 0
+  const total = highVal + lowVal
+  if (total < 1 || total > 3_999_999) {
+    throw new Error('Value out of supported range (1–3,999,999)')
   }
   return total
 }

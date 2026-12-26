@@ -56,6 +56,13 @@ export default function UuidTool() {
             <CopyButton text={allUuidsText} label="Copy All" />
             <button
               type="button"
+              onClick={() => setOptions(DEFAULT_OPTIONS)}
+              className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-300 hover:border-emerald-500 transition"
+            >
+              ↺ Reset
+            </button>
+            <button
+              type="button"
               onClick={regenerate}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-500 transition"
             >
