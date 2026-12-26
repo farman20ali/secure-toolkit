@@ -104,7 +104,7 @@ export default function NetworkSuiteTool() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-zinc-50 flex items-center gap-2">
           <span>🌐</span>
@@ -167,7 +167,7 @@ export default function NetworkSuiteTool() {
               className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-4 py-2.5 font-mono text-sm"
             />
             {subnetRes.ok ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   { label: 'Canonical CIDR', value: subnetRes.data.cidr },
                   { label: 'Network Address', value: subnetRes.data.networkAddress },
@@ -226,7 +226,7 @@ export default function NetworkSuiteTool() {
                   <CopyButton text={splitRes.subnets.join('\n')} label="Copy Subnets" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto font-mono text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto font-mono text-xs">
                 {splitRes.subnets.map((sub) => (
                   <div
                     key={sub}
