@@ -11,10 +11,11 @@ describe('IBAN Studio & Global Phone Parser', () => {
   it('validates IBANs with country name, bank lookup, and generates valid IBANs', () => {
     expect(IBAN_SPECS.length).toBeGreaterThanOrEqual(80)
 
-    const om = generateIban({ countryCode: 'OM', bankCode: 'BMUS', accountNumber: '1234567890123456' })
+    const om = generateIban({ countryCode: 'OM', bankCode: '027', accountNumber: '1234567890123456' })
     expect(om.ok).toBe(true)
     expect(om.countryName).toBe('Oman')
     expect(om.bankName).toBe('Bank Muscat')
+    expect(om.iban).toHaveLength(23)
 
     const de = validateAndParseIban('DE89 3704 0044 0532 0130 00')
     expect(de.valid).toBe(true)
