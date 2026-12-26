@@ -66,17 +66,9 @@ export default function UuidTool() {
 
         <div className="max-h-[300px] overflow-y-auto rounded-lg border border-zinc-850 bg-zinc-950 font-mono text-sm leading-relaxed p-4 divide-y divide-zinc-900/60">
           {uuids.map((uuid, idx) => (
-            <div key={idx} className="flex items-center justify-between py-2 first:pt-0 last:pb-0 group">
+            <div key={idx} className="flex items-center justify-between py-2 first:pt-0 last:pb-0 gap-3">
               <span className="text-emerald-300 break-all select-all pr-4">{uuid}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(uuid)
-                }}
-                className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-xs px-2 py-1 rounded bg-zinc-800 text-zinc-400 hover:text-emerald-400 hover:bg-zinc-700 transition"
-              >
-                Copy
-              </button>
+              <CopyButton text={uuid} />
             </div>
           ))}
         </div>

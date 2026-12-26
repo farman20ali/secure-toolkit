@@ -267,14 +267,19 @@ const OFFLINE_OUI_DB: Record<string, string> = {
   '40:8D:5C': 'GIGA-BYTE TECHNOLOGY CO.,LTD.',
 }
 
-export function lookupMacVendorOffline(mac: string): {
+export interface MacLookupResult {
   valid: boolean
   normalized: string
   oui: string
   vendor: string
   isLocallyAdministered: boolean
   isMulticast: boolean
-} {
+}
+
+function resolveMacVendor(
+  mac: string,
+  extraDb?: Record<string, string>,
+): MacLookupResult {
   const hex = mac.replace(/[^0-9a-fA-F]/g, '').toUpperCase()
   if (hex.length !== 12) {
     return {
@@ -293,8 +298,23 @@ export function lookupMacVendorOffline(mac: string): {
   const isMulticast = Boolean(firstByte & 0x01)
   const isLocallyAdministered = Boolean(firstByte & 0x02)
   const vendor =
+    extraDb?.[oui] ??
     OFFLINE_OUI_DB[oui] ??
     (isLocallyAdministered ? 'Locally Administered / Randomized MAC (No public OUI)' : 'Not in built-in offline OUI table')
 
   return { valid: true, normalized, oui, vendor, isLocallyAdministered, isMulticast }
+}
+
+export function lookupMacVendorOffline(mac: string): MacLookupResult {
+  return resolveMacVendor(mac)
+}
+
+let cachedOuiDbPromise: Promise<Record<string, string>> | null = null
+
+export async function lookupMacVendorLazy(mac: string): Promise<MacLookupResult> {
+  if (!cachedOuiDbPromise) {
+    cachedOuiDbPromise = import('./oui-database').then((m) => m.EXTENDED_OUI_DB)
+  }
+  const extendedDb = await cachedOuiDbPromise
+  return resolveMacVendor(mac, extendedDb)
 }

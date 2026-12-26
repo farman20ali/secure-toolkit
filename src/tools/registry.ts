@@ -486,6 +486,10 @@ export const tools: ToolDefinition[] = [
     runtime: 'browser-only',
     keywords: ['stopwatch', 'timer', 'chronometer', 'benchmark', 'latency', 'p95'],
     itToolsAliases: ['Chronometer', 'Benchmark builder'],
+    subTools: [
+      { id: 'stopwatch', title: 'Precision Chronometer / Stopwatch', tab: 'chronometer', keywords: ['stopwatch', 'chronometer', 'lap', 'timer'] },
+      { id: 'benchmark', title: 'Latency Benchmark Builder', tab: 'benchmark', keywords: ['benchmark', 'p95', 'latency', 'stddev'] },
+    ],
   },
   {
     id: 'number-base',
@@ -623,8 +627,12 @@ export const tools: ToolDefinition[] = [
     category: 'text-data',
     status: 'live',
     runtime: 'browser-only',
-    keywords: ['iban', 'bank', 'bban', 'phone', 'e164', 'country code'],
+    keywords: ['iban', 'bank', 'bban', 'phone', 'e164', 'country code', 'pakistan', 'operator'],
     itToolsAliases: ['IBAN validator and parser', 'Phone parser and formatter'],
+    subTools: [
+      { id: 'iban', title: 'IBAN Validator & Generator', tab: 'iban', keywords: ['iban', 'bank', 'bban', 'mod97', 'generate'] },
+      { id: 'phone', title: 'Phone Parser & Country LOV', tab: 'phone', keywords: ['phone', 'e164', 'country code', 'operator', 'carrier'] },
+    ],
   },
   {
     id: 'chmod-ports',

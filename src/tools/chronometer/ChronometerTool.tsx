@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { computeBenchmarkStats, formatStopwatchMs } from './chronometer.logic'
+
+const CHRONOMETER_TABS = ['chronometer', 'benchmark'] as const
 
 interface BenchmarkSeries {
   id: string
@@ -9,7 +12,7 @@ interface BenchmarkSeries {
 }
 
 export default function ChronometerTool() {
-  const [tab, setTab] = useState<'chronometer' | 'benchmark'>('chronometer')
+  const [tab, setTab] = useTabParam(CHRONOMETER_TABS, 'chronometer')
 
   // Chronometer state
   const [running, setRunning] = useState(false)

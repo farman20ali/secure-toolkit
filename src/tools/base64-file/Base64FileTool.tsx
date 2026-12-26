@@ -8,6 +8,7 @@ export default function Base64FileTool() {
   const [rawBase64, setRawBase64] = useState('')
   const [decodeInput, setDecodeInput] = useState('')
   const [downloadName, setDownloadName] = useState('decoded-file.bin')
+  const [decodeError, setDecodeError] = useState<string | null>(null)
 
   const handleFile = (file: File | null) => {
     if (!file) return
@@ -24,13 +25,33 @@ export default function Base64FileTool() {
   }
 
   const handleDownloadDecoded = () => {
+    setDecodeError(null)
     const trimmed = decodeInput.trim()
     if (!trimmed) return
-    const uri = trimmed.startsWith('data:') ? trimmed : `data:application/octet-stream;base64,${trimmed}`
-    const a = document.createElement('a')
-    a.href = uri
-    a.download = downloadName || 'decoded-file.bin'
-    a.click()
+    try {
+      let detectedMime = 'application/octet-stream'
+      let base64Part = trimmed
+      const dataMatch = trimmed.match(/^data:([^;]+);base64,([\s\S]+)$/i)
+      if (dataMatch) {
+        detectedMime = dataMatch[1] || detectedMime
+        base64Part = dataMatch[2] || ''
+      }
+      const normalized = base64Part.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
+      const binary = atob(normalized)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i)
+      }
+      const blob = new Blob([bytes], { type: detectedMime })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = downloadName || 'decoded-file.bin'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+    } catch {
+      setDecodeError('Invalid Base64 payload. Check padding or remove unexpected characters.')
+    }
   }
 
   return (
@@ -86,10 +107,18 @@ export default function Base64FileTool() {
           <textarea
             rows={6}
             value={decodeInput}
-            onChange={(e) => setDecodeInput(e.target.value)}
+            onChange={(e) => {
+              setDecodeInput(e.target.value)
+              setDecodeError(null)
+            }}
             placeholder="Paste raw Base64 or data:...;base64,... URI"
             className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-xs"
           />
+          {decodeError && (
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+              {decodeError}
+            </div>
+          )}
           <div className="flex gap-2">
             <input
               type="text"

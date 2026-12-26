@@ -1,127 +1,42 @@
 import { useMemo, useState } from 'react'
 import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
+import emojisData from '../../data/emojis.json'
 import { computeTextStats, generateLoremIpsum, obfuscateString, redactSensitivePii } from './text-inspector.logic'
 
-const EMOJI_BANK = [
-  { char: '🛡️', name: 'shield security protect' },
-  { char: '🔐', name: 'locked key crypto' },
-  { char: '🔑', name: 'key password auth' },
-  { char: '🗝️', name: 'old key rsa ssh' },
-  { char: '🔒', name: 'lock tls ssl' },
-  { char: '🔓', name: 'unlock open' },
-  { char: '⚠️', name: 'warning alert danger' },
-  { char: '🚨', name: 'siren alert incident' },
-  { char: '✅', name: 'check verified pass' },
-  { char: '❌', name: 'cross fail error' },
-  { char: '🛑', name: 'stop block firewall' },
-  { char: '🔍', name: 'search inspect audit' },
-  { char: '🌐', name: 'web network globe' },
-  { char: '📡', name: 'antenna signal dns' },
-  { char: '📧', name: 'email mail smtp' },
-  { char: '📱', name: 'mobile qr device' },
-  { char: '🖥️', name: 'desktop computer tauri' },
-  { char: '💻', name: 'laptop dev code' },
-  { char: '⚡', name: 'fast performance zap' },
-  { char: '📦', name: 'package file archive' },
-  { char: '🧪', name: 'test lab experiment' },
-  { char: '🐛', name: 'bug issue debug' },
-  { char: '🚀', name: 'launch deploy rocket' },
-  { char: '📄', name: 'document file pdf' },
-  { char: '⏱️', name: 'timer clock totp' },
-  { char: '🔥', name: 'hot popular fire' },
-  { char: '🐳', name: 'docker whale container' },
-  { char: '🌿', name: 'git branch leaf' },
-  { char: '🧹', name: 'clean format sanitize' },
-  { char: '⚖️', name: 'diff compare balance' },
-  { char: '🧮', name: 'math abacus calc' },
-  { char: '🎨', name: 'color palette wcag' },
-  { char: '📊', name: 'chart metrics stats' },
-  { char: '🗓️', name: 'cron calendar schedule' },
-  { char: '🏦', name: 'iban bank finance' },
-  { char: '📷', name: 'camera video snapshot' },
-  { char: '🪪', name: 'passkey id badge' },
-  { char: '🕵️', name: 'secret scanner detective' },
-  { char: '🌱', name: 'seed bip39 ulid' },
-  { char: '🔗', name: 'link url chain' },
-  { char: '📝', name: 'memo text note' },
-  { char: '🔢', name: 'numbers base roman' },
-  { char: '🌡️', name: 'temperature unit' },
-  { char: '✨', name: 'sparkles new magic' },
-  { char: '👍', name: 'thumbs up approve' },
-  { char: '🎉', name: 'celebrate success' },
-  { char: '💡', name: 'idea tip' },
-  { char: '📌', name: 'pin bookmark' },
-  // Infrastructure, Code & Security
-  { char: '⚙️', name: 'gear settings config options' },
-  { char: '🧰', name: 'toolbox utilities repair' },
-  { char: '🧬', name: 'dna entropy hash' },
-  { char: '🪪', name: 'identity token jwt passkey' },
-  { char: '🗄️', name: 'database storage cabinet sql' },
-  { char: '☁️', name: 'cloud deploy infrastructure' },
-  { char: '🌍', name: 'earth global region ip' },
-  { char: '🧭', name: 'compass router navigation' },
-  { char: '🧱', name: 'firewall brick wall block' },
-  { char: '🪜', name: 'ladder privilege escalation' },
-  { char: '👁️', name: 'eye watch monitor inspect' },
-  { char: '📋', name: 'clipboard copy paste' },
-  { char: '✂️', name: 'cut trim split' },
-  { char: '📎', name: 'attach attachment paperclip' },
-  { char: '📁', name: 'folder directory archive' },
-  { char: '📂', name: 'open folder directory' },
-  { char: '🗑️', name: 'trash delete remove' },
-  { char: '🔔', name: 'bell notification alert' },
-  { char: '🔕', name: 'mute silent no notification' },
-  { char: '📣', name: 'announce broadcast megaphone' },
-  { char: '💬', name: 'chat message comment' },
-  { char: '🔖', name: 'bookmark tag label' },
-  { char: '🏷️', name: 'tag label release' },
-  // Status, Arrows & Navigation
-  { char: '⬆️', name: 'arrow up upload' },
-  { char: '⬇️', name: 'arrow down download' },
-  { char: '⬅️', name: 'arrow left back' },
-  { char: '➡️', name: 'arrow right next forward' },
-  { char: '🔄', name: 'refresh reload sync' },
-  { char: '🔁', name: 'repeat loop retry' },
-  { char: '🔀', name: 'shuffle random mix' },
-  { char: '➕', name: 'plus add create' },
-  { char: '➖', name: 'minus remove subtract' },
-  { char: '❓', name: 'question help unknown' },
-  { char: '❗', name: 'exclamation important error' },
-  { char: '💯', name: 'hundred score perfect' },
-  { char: '⭐', name: 'star favorite bookmark' },
-  { char: '🟢', name: 'green online healthy pass' },
-  { char: '🟡', name: 'yellow warning degraded' },
-  { char: '🔴', name: 'red offline error critical' },
-  { char: '🔵', name: 'blue info circle' },
-  // Hardware, People & Time
-  { char: '⌨️', name: 'keyboard input keycode' },
-  { char: '🖱️', name: 'mouse click pointer' },
-  { char: '🖨️', name: 'printer print output' },
-  { char: '💾', name: 'save disk floppy backup' },
-  { char: '🔌', name: 'plug api socket connect' },
-  { char: '🔋', name: 'battery power energy' },
-  { char: '⏳', name: 'hourglass pending waiting' },
-  { char: '⏰', name: 'alarm clock schedule' },
-  { char: '📅', name: 'date calendar event' },
-  { char: '👤', name: 'user account profile' },
-  { char: '👥', name: 'users team group rbac' },
-  { char: '🏢', name: 'enterprise organization company' },
-  { char: '💳', name: 'credit card billing' },
-  { char: '📈', name: 'chart up growth metrics' },
-  { char: '📉', name: 'chart down drop' },
-  { char: '🧾', name: 'receipt invoice audit log' },
-]
+export interface EmojiEntry {
+  char: string
+  name: string
+  category: string
+  keywords: string
+  ascii: string
+  codePoint: string
+  htmlEntity: string
+}
+
+const EMOJI_BANK: EmojiEntry[] = emojisData as EmojiEntry[]
+const EMOJI_CATEGORIES = ['All', ...Array.from(new Set(EMOJI_BANK.map((e) => e.category)))]
+const MAX_DOM_PREVIEW_CHARS = 25_000
 
 const TEXT_INSPECTOR_TABS = ['stats-redact', 'lorem', 'emoji'] as const
+
+function previewSlice(str: string): { text: string; truncated: boolean } {
+  if (str.length <= MAX_DOM_PREVIEW_CHARS) return { text: str, truncated: false }
+  return {
+    text: `${str.slice(0, MAX_DOM_PREVIEW_CHARS)}\n\n… (preview capped at ${MAX_DOM_PREVIEW_CHARS.toLocaleString()} chars; Copy copies the full ${str.length.toLocaleString()} chars)`,
+    truncated: true,
+  }
+}
 
 export default function TextInspectorTool() {
   const [tab, setTab] = useTabParam(TEXT_INSPECTOR_TABS, 'stats-redact')
 
-  // Stats & Redactor
+  // Stats & Redactor (explicit opt-in checkboxes for PII & obfuscation on large text)
   const [text, setText] = useState(
     'User alice.admin@corp.example logged in from 10.24.18.92 using card 4532-1122-3344-5566.',
   )
+  const [enableSmartPii, setEnableSmartPii] = useState(false)
+  const [enableFixedEdge, setEnableFixedEdge] = useState(false)
   const [keepStart, setKeepStart] = useState(2)
   const [keepEnd, setKeepEnd] = useState(2)
 
@@ -130,12 +45,23 @@ export default function TextInspectorTool() {
   const [wordsPerPara, setWordsPerPara] = useState(40)
   const [loremVersion, setLoremVersion] = useState(0)
 
-  // Emoji
+  // Emoji & ASCII Symbols
   const [emojiSearch, setEmojiSearch] = useState('')
+  const [emojiCategory, setEmojiCategory] = useState('All')
 
   const stats = useMemo(() => computeTextStats(text), [text])
-  const piiResult = useMemo(() => redactSensitivePii(text), [text])
-  const fullMasked = useMemo(() => obfuscateString(text, keepStart, keepEnd), [text, keepStart, keepEnd])
+  const piiResult = useMemo(
+    () => (enableSmartPii ? redactSensitivePii(text) : null),
+    [enableSmartPii, text],
+  )
+  const fullMasked = useMemo(
+    () => (enableFixedEdge ? obfuscateString(text, keepStart, keepEnd) : null),
+    [enableFixedEdge, text, keepStart, keepEnd],
+  )
+
+  const piiPreview = useMemo(() => previewSlice(piiResult?.redacted ?? ''), [piiResult])
+  const maskedPreview = useMemo(() => previewSlice(fullMasked ?? ''), [fullMasked])
+
   const lorem = useMemo(() => {
     void loremVersion
     return generateLoremIpsum(paragraphs, wordsPerPara)
@@ -143,19 +69,30 @@ export default function TextInspectorTool() {
 
   const filteredEmojis = useMemo(() => {
     const q = emojiSearch.trim().toLowerCase()
-    if (!q) return EMOJI_BANK
-    return EMOJI_BANK.filter((e) => e.name.includes(q) || e.char.includes(q))
-  }, [emojiSearch])
+    return EMOJI_BANK.filter((e) => {
+      if (emojiCategory !== 'All' && e.category !== emojiCategory) return false
+      if (!q) return true
+      return (
+        e.name.toLowerCase().includes(q) ||
+        e.keywords.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q) ||
+        e.ascii.toLowerCase().includes(q) ||
+        e.codePoint.toLowerCase().includes(q) ||
+        e.htmlEntity.toLowerCase().includes(q) ||
+        e.char.includes(q)
+      )
+    })
+  }, [emojiSearch, emojiCategory])
 
   return (
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-zinc-50 flex items-center gap-2">
           <span>📝</span>
-          <span>Text Statistics, PII Redactor &amp; Lorem Studio</span>
+          <span>Text Statistics, PII Redactor &amp; Emoji Lab</span>
         </h1>
         <p className="text-sm text-slate-600 dark:text-zinc-400">
-          Inspect text metrics &amp; Shannon entropy, auto-redact emails/IPs/cards/JWTs, generate Lorem Ipsum, and pick Unicode symbols.
+          Inspect large-text metrics &amp; Shannon entropy, run opt-in PII redaction / obfuscation, generate Lorem Ipsum, and search Unicode emojis &amp; ASCII symbols.
         </p>
       </header>
 
@@ -163,7 +100,7 @@ export default function TextInspectorTool() {
         {[
           { id: 'stats-redact', label: 'Statistics & PII Redactor' },
           { id: 'lorem', label: 'Lorem Ipsum Generator' },
-          { id: 'emoji', label: 'Emoji & Symbol Picker' },
+          { id: 'emoji', label: 'Emoji, ASCII & Unicode Picker' },
         ].map((t) => (
           <button
             key={t.id}
@@ -182,22 +119,36 @@ export default function TextInspectorTool() {
 
       {tab === 'stats-redact' && (
         <div className="space-y-5">
-          <textarea
-            rows={5}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-4 font-mono text-sm"
-            placeholder="Paste logs, prose, or sensitive strings..."
-          />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span>Input Text ({text.length.toLocaleString()} chars)</span>
+              {text && (
+                <button
+                  type="button"
+                  onClick={() => setText('')}
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 font-semibold"
+                >
+                  Clear Text
+                </button>
+              )}
+            </div>
+            <textarea
+              rows={6}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-4 font-mono text-sm"
+              placeholder="Paste small or large logs, prose, or sensitive strings..."
+            />
+          </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'Characters', value: stats.characters },
-              { label: 'No Spaces', value: stats.charactersNoSpaces },
-              { label: 'Words', value: stats.words },
-              { label: 'Lines', value: stats.lines },
-              { label: 'Sentences', value: stats.sentences },
-              { label: 'UTF-8 Bytes', value: stats.bytesUtf8 },
+              { label: 'Characters', value: stats.characters.toLocaleString() },
+              { label: 'No Spaces', value: stats.charactersNoSpaces.toLocaleString() },
+              { label: 'Words', value: stats.words.toLocaleString() },
+              { label: 'Lines', value: stats.lines.toLocaleString() },
+              { label: 'Sentences', value: stats.sentences.toLocaleString() },
+              { label: 'UTF-8 Bytes', value: stats.bytesUtf8.toLocaleString() },
               { label: 'Read Time', value: `${Math.max(1, Math.ceil(stats.readingTimeMinutes))} min` },
               { label: 'Entropy (bits/ch)', value: stats.shannonEntropyBitsPerChar.toFixed(2) },
             ].map((item) => (
@@ -214,21 +165,46 @@ export default function TextInspectorTool() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase text-slate-500">
-                  Smart PII Redacted ({piiResult.findingsCount} masked)
-                </span>
-                <CopyButton text={piiResult.redacted} />
+            {/* Opt-in Smart PII Redactor */}
+            <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase text-slate-700 dark:text-zinc-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableSmartPii}
+                    onChange={(e) => setEnableSmartPii(e.target.checked)}
+                    className="size-4 accent-emerald-500"
+                  />
+                  <span>
+                    Generate Smart PII Redacted
+                    {piiResult ? ` (${piiResult.findingsCount} masked)` : ''}
+                  </span>
+                </label>
+                <CopyButton text={piiResult?.redacted ?? ''} disabled={!piiResult?.redacted} />
               </div>
-              <pre className="whitespace-pre-wrap break-all rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                {piiResult.redacted || '—'}
-              </pre>
+              {enableSmartPii ? (
+                <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+                  {piiPreview.text || '—'}
+                </pre>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-zinc-800 p-4 text-xs text-slate-500 dark:text-zinc-400">
+                  Check the box above to scan and redact emails, IPv4s, credit cards, and JWTs on demand (saves CPU on large texts).
+                </div>
+              )}
             </div>
 
-            <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-2">
+            {/* Opt-in Fixed-Edge Obfuscator */}
+            <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase text-slate-500">Fixed-Edge Obfuscator</span>
+                <label className="flex items-center gap-2 text-xs font-bold uppercase text-slate-700 dark:text-zinc-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableFixedEdge}
+                    onChange={(e) => setEnableFixedEdge(e.target.checked)}
+                    className="size-4 accent-emerald-500"
+                  />
+                  <span>Generate Fixed-Edge Obfuscator</span>
+                </label>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <label>Start:</label>
                   <input
@@ -248,12 +224,18 @@ export default function TextInspectorTool() {
                     onChange={(e) => setKeepEnd(Number(e.target.value) || 0)}
                     className="w-12 rounded border border-slate-300 dark:border-zinc-700 px-1.5 py-0.5 font-mono"
                   />
-                  <CopyButton text={fullMasked} />
+                  <CopyButton text={fullMasked ?? ''} disabled={!fullMasked} />
                 </div>
               </div>
-              <pre className="whitespace-pre-wrap break-all rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                {fullMasked || '—'}
-              </pre>
+              {enableFixedEdge ? (
+                <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+                  {maskedPreview.text || '—'}
+                </pre>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-zinc-800 p-4 text-xs text-slate-500 dark:text-zinc-400">
+                  Check the box above to compute fixed-edge masking (`keepStart` / `keepEnd`) without lagging while typing large text.
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -308,24 +290,70 @@ export default function TextInspectorTool() {
 
       {tab === 'emoji' && (
         <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
-          <input
-            type="text"
-            value={emojiSearch}
-            onChange={(e) => setEmojiSearch(e.target.value)}
-            placeholder="Filter emojis (e.g. key, shield, network, bug)..."
-            className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-4 py-2.5 text-sm"
-          />
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={emojiSearch}
+              onChange={(e) => setEmojiSearch(e.target.value)}
+              placeholder="Search name, keyword, ASCII (e.g. :-), ->, [OK]), Unicode (U+2705), or HTML entity..."
+              className="flex-1 rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-4 py-2.5 text-sm"
+            />
+            <div className="text-xs font-semibold text-slate-500 flex items-center px-1">
+              {filteredEmojis.length} / {EMOJI_BANK.length} items
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 text-[11px]">
+            {EMOJI_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setEmojiCategory(cat)}
+                className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                  emojiCategory === cat
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-100 text-slate-700 dark:bg-zinc-900 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {filteredEmojis.map((e) => (
               <div
-                key={e.char}
-                className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5"
+                key={`${e.codePoint}-${e.name}`}
+                className="flex flex-col justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xl">{e.char}</span>
-                  <span className="text-[11px] text-slate-500 truncate">{e.name.split(' ')[0]}</span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-2xl shrink-0">{e.char}</span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 dark:text-zinc-100 truncate">{e.name}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{e.category}</div>
+                    </div>
+                  </div>
+                  <CopyButton text={e.char} label="Char" />
                 </div>
-                <CopyButton text={e.char} label="Copy" />
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                  <span className="rounded bg-slate-200/70 dark:bg-zinc-800 px-1.5 py-0.5 text-slate-700 dark:text-zinc-300">
+                    ASCII: <strong>{e.ascii}</strong>
+                  </span>
+                  <span className="rounded bg-slate-200/70 dark:bg-zinc-800 px-1.5 py-0.5 text-slate-700 dark:text-zinc-300">
+                    {e.codePoint}
+                  </span>
+                  <span className="rounded bg-slate-200/70 dark:bg-zinc-800 px-1.5 py-0.5 text-slate-700 dark:text-zinc-300">
+                    {e.htmlEntity}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <CopyButton text={e.ascii} label="ASCII" />
+                  <CopyButton text={e.codePoint} label="Code" />
+                  <CopyButton text={e.htmlEntity} label="HTML" />
+                </div>
               </div>
             ))}
           </div>

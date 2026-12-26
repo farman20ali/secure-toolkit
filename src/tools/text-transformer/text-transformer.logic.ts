@@ -200,28 +200,45 @@ export function renderAsciiBanner(
   input: string,
   fillChar = '█',
   style: AsciiBannerStyle = 'block',
+  scale = 1,
 ): string {
+  const safeScale = Math.max(1, Math.min(3, Math.floor(scale)))
   const text = input.toUpperCase().slice(0, 32)
   if (!text.trim()) return ''
-  const rows = ['', '', '', '', '']
+  const rawRows = ['', '', '', '', '']
   for (const ch of text) {
     const glyph = BANNER_FONT[ch] ?? [' ███ ', '█   █', '  ██ ', '     ', '  █  ']
     for (let r = 0; r < 5; r++) {
-      rows[r] += glyph[r]!.replace(/█/g, fillChar) + '  '
+      rawRows[r] += glyph[r]!.replace(/█/g, fillChar) + '  '
     }
   }
-  const trimmedRows = rows.map((r) => r.trimEnd())
+  const baseRows = rawRows.map((r) => r.trimEnd())
+  const scaledRows: string[] = []
+  for (const row of baseRows) {
+    const stretched =
+      safeScale === 1
+        ? row
+        : Array.from(row)
+            .map((ch) => ch.repeat(safeScale))
+            .join('')
+    for (let v = 0; v < safeScale; v++) {
+      scaledRows.push(stretched)
+    }
+  }
+
   if (style === 'slant') {
-    return trimmedRows.map((row, idx) => ' '.repeat(4 - idx) + row).join('\n')
+    const total = scaledRows.length
+    return scaledRows.map((row, idx) => ' '.repeat(total - 1 - idx) + row).join('\n')
   }
   if (style === 'box') {
-    const width = Math.max(...trimmedRows.map((r) => r.length), 0)
-    const border = `+${'-'.repeat(width + 4)}+`
+    const width = Math.max(...scaledRows.map((r) => r.length), 0)
+    const pad = ' '.repeat(Math.max(1, safeScale))
+    const border = `+${'-'.repeat(width + pad.length * 2)}+`
     return [
       border,
-      ...trimmedRows.map((row) => `|  ${row.padEnd(width, ' ')}  |`),
+      ...scaledRows.map((row) => `|${pad}${row.padEnd(width, ' ')}${pad}|`),
       border,
     ].join('\n')
   }
-  return trimmedRows.join('\n')
+  return scaledRows.join('\n')
 }

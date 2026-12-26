@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import { decodeHtmlEntities, encodeHtmlEntities, markdownToHtml, sanitizeHtmlSafe } from './html-markdown.logic'
@@ -16,10 +16,11 @@ export default function HtmlMarkdownTool() {
   )
   const [sanitizeMd, setSanitizeMd] = useState(true)
 
+  const INITIAL_WYSIWYG_HTML =
+    '<h2>Release Notes</h2><p>Edit this rich text directly using the toolbar above. <strong>All generated HTML</strong> is automatically sanitized.</p><ul><li>Zero inline scripts</li><li>Clean semantic markup</li></ul>'
   const wysiwygRef = useRef<HTMLDivElement | null>(null)
-  const [wysiwygHtml, setWysiwygHtml] = useState(
-    '<h2>Release Notes</h2><p>Edit this rich text directly using the toolbar above. <strong>All generated HTML</strong> is automatically sanitized.</p><ul><li>Zero inline scripts</li><li>Clean semantic markup</li></ul>',
-  )
+  const [wysiwygHtml, setWysiwygHtml] = useState(INITIAL_WYSIWYG_HTML)
+  const wysiwygInitializedRef = useRef(false)
 
   const [rawHtmlInput, setRawHtmlInput] = useState(
     '<h2>User Bio</h2>\n<p onclick="alert(1)">Hello world!</p>\n<script>fetch("/steal")</script>\n<a href="javascript:alert(1)">Click</a>',
@@ -31,11 +32,29 @@ export default function HtmlMarkdownTool() {
   const sanitizedHtml = useMemo(() => sanitizeHtmlSafe(rawHtmlInput), [rawHtmlInput])
   const sanitizedWysiwyg = useMemo(() => sanitizeHtmlSafe(wysiwygHtml), [wysiwygHtml])
 
+  useEffect(() => {
+    if (tab !== 'wysiwyg') {
+      wysiwygInitializedRef.current = false
+      return
+    }
+    if (wysiwygRef.current && !wysiwygInitializedRef.current) {
+      wysiwygRef.current.innerHTML = sanitizedWysiwyg.sanitized
+      wysiwygInitializedRef.current = true
+    }
+  }, [tab, sanitizedWysiwyg.sanitized])
+
   const applyWysiwygCommand = (cmd: string, value?: string) => {
     wysiwygRef.current?.focus()
     document.execCommand(cmd, false, value)
     if (wysiwygRef.current) {
       setWysiwygHtml(wysiwygRef.current.innerHTML)
+    }
+  }
+
+  const resetWysiwyg = () => {
+    setWysiwygHtml(INITIAL_WYSIWYG_HTML)
+    if (wysiwygRef.current) {
+      wysiwygRef.current.innerHTML = INITIAL_WYSIWYG_HTML
     }
   }
 
@@ -148,7 +167,7 @@ export default function HtmlMarkdownTool() {
               { label: 'Paragraph', cmd: 'formatBlock', val: 'P' },
               { label: '• Bullet List', cmd: 'insertUnorderedList' },
               { label: '1. Numbered List', cmd: 'insertOrderedList' },
-              { label: 'Quote', cmd: 'formatBlock', val: 'BLOCKQUOTE' },
+              {label: 'Quote', cmd: 'formatBlock', val: 'BLOCKQUOTE' },
               { label: 'Clear Formatting', cmd: 'removeFormat' },
             ].map((btn) => (
               <button
@@ -160,6 +179,13 @@ export default function HtmlMarkdownTool() {
                 {btn.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={resetWysiwyg}
+              className="rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1.5 font-semibold hover:border-amber-500/60 ml-auto"
+            >
+              Reset Sample
+            </button>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -170,7 +196,6 @@ export default function HtmlMarkdownTool() {
                 contentEditable
                 suppressContentEditableWarning
                 onInput={(e) => setWysiwygHtml(e.currentTarget.innerHTML)}
-                dangerouslySetInnerHTML={{ __html: sanitizedWysiwyg.sanitized }}
                 className="min-h-60 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-4 text-sm focus:border-emerald-500 focus:outline-none [&_h2]:text-lg [&_h2]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:italic"
               />
             </div>

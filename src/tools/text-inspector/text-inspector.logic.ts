@@ -11,24 +11,75 @@ export interface TextStats {
   shannonEntropyBitsPerChar: number
 }
 
+// Single-pass streaming text statistics optimized for large logs/documents
 export function computeTextStats(text: string): TextStats {
-  const characters = Array.from(text).length
-  const charactersNoSpaces = Array.from(text.replace(/\s/g, '')).length
-  const trimmed = text.trim()
-  const words = trimmed ? trimmed.split(/\s+/).length : 0
-  const lines = text ? text.split(/\r?\n/).length : 0
-  const sentences = trimmed ? trimmed.split(/[.!?]+/).filter((s) => s.trim().length > 0).length : 0
-  const bytesUtf8 = new TextEncoder().encode(text).length
-  const readingTimeMinutes = words / 200
+  const len = text.length
+  if (len === 0) {
+    return {
+      characters: 0,
+      charactersNoSpaces: 0,
+      words: 0,
+      lines: 0,
+      sentences: 0,
+      bytesUtf8: 0,
+      readingTimeMinutes: 0,
+      shannonEntropyBitsPerChar: 0,
+    }
+  }
+
+  let characters = 0
+  let charactersNoSpaces = 0
+  let words = 0
+  let lines = 1
+  let sentences = 0
+  let bytesUtf8 = 0
+  let inWord = false
+  let inSentenceContent = false
+  const freq = new Map<number, number>()
+
+  for (let i = 0; i < len; ) {
+    const cp = text.codePointAt(i)!
+    const step = cp > 0xffff ? 2 : 1
+    i += step
+
+    characters++
+    freq.set(cp, (freq.get(cp) ?? 0) + 1)
+
+    if (cp <= 0x7f) bytesUtf8 += 1
+    else if (cp <= 0x7ff) bytesUtf8 += 2
+    else if (cp <= 0xffff) bytesUtf8 += 3
+    else bytesUtf8 += 4
+
+    if (cp === 10) lines++ // \n
+
+    const isSpace =
+      cp === 32 || cp === 9 || cp === 10 || cp === 13 || cp === 0x0b || cp === 0x0c || cp === 0xa0
+    if (isSpace) {
+      inWord = false
+    } else {
+      charactersNoSpaces++
+      if (!inWord) {
+        words++
+        inWord = true
+      }
+      if (cp === 46 || cp === 33 || cp === 63) {
+        // . ! ?
+        if (inSentenceContent) {
+          sentences++
+          inSentenceContent = false
+        }
+      } else {
+        inSentenceContent = true
+      }
+    }
+  }
+
+  if (inSentenceContent) sentences++
 
   let shannonEntropyBitsPerChar = 0
-  if (characters > 0) {
-    const freq = new Map<string, number>()
-    for (const ch of text) freq.set(ch, (freq.get(ch) ?? 0) + 1)
-    for (const count of freq.values()) {
-      const p = count / characters
-      shannonEntropyBitsPerChar -= p * Math.log2(p)
-    }
+  for (const count of freq.values()) {
+    const p = count / characters
+    shannonEntropyBitsPerChar -= p * Math.log2(p)
   }
 
   return {
@@ -38,7 +89,7 @@ export function computeTextStats(text: string): TextStats {
     lines,
     sentences,
     bytesUtf8,
-    readingTimeMinutes,
+    readingTimeMinutes: words / 200,
     shannonEntropyBitsPerChar,
   }
 }
@@ -74,14 +125,47 @@ export function generateLoremIpsum(paragraphs: number, wordsPerParagraph: number
   return out.join('\n\n')
 }
 
+function sliceCodePointsStart(str: string, count: number): { sliced: string; consumedLen: number } {
+  let seen = 0
+  let i = 0
+  while (i < str.length && seen < count) {
+    const cp = str.codePointAt(i)!
+    i += cp > 0xffff ? 2 : 1
+    seen++
+  }
+  return { sliced: str.slice(0, i), consumedLen: i }
+}
+
+function countCodePointsFast(str: string): number {
+  let count = 0
+  for (let i = 0; i < str.length; ) {
+    const cp = str.codePointAt(i)!
+    i += cp > 0xffff ? 2 : 1
+    count++
+  }
+  return count
+}
+
 export function obfuscateString(input: string, keepStart = 2, keepEnd = 2, maskChar = '*'): string {
-  const chars = Array.from(input)
-  if (chars.length <= keepStart + keepEnd) return maskChar.repeat(chars.length)
-  return (
-    chars.slice(0, keepStart).join('') +
-    maskChar.repeat(chars.length - keepStart - keepEnd) +
-    chars.slice(chars.length - keepEnd).join('')
-  )
+  const safeStart = Math.max(0, keepStart)
+  const safeEnd = Math.max(0, keepEnd)
+  // Avoid Array.from memory spikes on multi-megabyte strings
+  const totalCp = input.length <= 4096 ? countCodePointsFast(input) : input.length
+  if (totalCp <= safeStart + safeEnd) return maskChar.repeat(totalCp)
+
+  if (input.length <= 4096) {
+    const chars = Array.from(input)
+    return (
+      chars.slice(0, safeStart).join('') +
+      maskChar.repeat(chars.length - safeStart - safeEnd) +
+      chars.slice(chars.length - safeEnd).join('')
+    )
+  }
+
+  const head = sliceCodePointsStart(input, safeStart).sliced
+  const tail = safeEnd > 0 ? input.slice(Math.max(head.length, input.length - safeEnd)) : ''
+  const maskedCount = Math.max(0, input.length - head.length - tail.length)
+  return `${head}${maskChar.repeat(maskedCount)}${tail}`
 }
 
 export function redactSensitivePii(input: string): { redacted: string; findingsCount: number } {

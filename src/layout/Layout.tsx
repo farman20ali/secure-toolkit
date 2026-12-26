@@ -3,11 +3,14 @@ import { Link, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { CommandPalette } from '../components/CommandPalette'
 import { useTheme } from '../context/useTheme'
+import { useI18n } from '../context/useI18n'
+import { LOCALE_OPTIONS, type Locale } from '../lib/i18nCatalog'
 import { tools } from '../tools/registry'
 import { isTauriDesktop } from '../lib/runtime'
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme()
+  const { locale, setLocale, t } = useI18n()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -53,7 +56,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <span className="flex h-7 w-7 items-center justify-center rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
                   🛡️
                 </span>
-                <span className="hidden sm:inline">Secure Toolkit</span>
+                <span className="hidden sm:inline">{t('app.name')}</span>
               </Link>
 
               {/* Current Location Breadcrumb */}
@@ -87,7 +90,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 title="Open Command Palette (Ctrl+K)"
               >
                 <span>🔍</span>
-                <span className="hidden sm:inline">Quick Jump</span>
+                <span className="hidden sm:inline">{t('nav.quickJump')}</span>
                 <kbd className="hidden md:inline rounded border border-slate-300 dark:border-zinc-700 px-1 py-0.2 text-[10px] font-mono opacity-80">
                   Ctrl+K
                 </kbd>
@@ -95,9 +98,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
               {inDesktop && (
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  🖥️ Desktop App
+                  🖥️ {t('nav.desktopApp')}
                 </span>
               )}
+
+              {/* Language Switcher */}
+              <select
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+                aria-label={t('nav.language')}
+                title={t('nav.language')}
+                className="rounded-lg border border-zinc-300 bg-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 focus:border-emerald-500 focus:outline-none"
+              >
+                {LOCALE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
 
               {/* Theme Toggle Button */}
               <button
@@ -105,7 +123,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 className="flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 title="Toggle Light / Dark Mode"
               >
-                {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+                {theme === 'dark' ? `☀️ ${t('nav.light')}` : `🌙 ${t('nav.dark')}`}
               </button>
 
               <a
@@ -125,9 +143,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Footer */}
         <footer className="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-xs text-slate-500 dark:text-zinc-500">
-          <p>
-            Privacy-first execution • Browser-local cryptography &amp; utilities (network-only tools marked Relay / Desktop)
-          </p>
+          <p>{t('footer.privacy')}</p>
         </footer>
       </div>
 

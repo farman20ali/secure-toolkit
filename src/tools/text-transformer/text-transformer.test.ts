@@ -26,5 +26,10 @@ describe('text-transformer.logic', () => {
     expect(binaryToText(bin)).toBe('Hi')
     expect(textToUnicodeEntities('A').codePoints).toBe('U+0041')
     expect(renderAsciiBanner('HI').split('\n')).toHaveLength(5)
+    expect(renderAsciiBanner('HI', '#', 'slant', 2).split('\n')).toHaveLength(10)
+    const boxed = renderAsciiBanner('OK', '█', 'box', 3)
+    const boxedLines = boxed.split('\n')
+    expect(boxedLines).toHaveLength(17) // 5 * 3 rows + 2 borders
+    expect(boxedLines[0]?.startsWith('+')).toBe(true)
   })
 })

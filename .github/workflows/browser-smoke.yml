@@ -1,0 +1,35 @@
+name: Browser Smoke Tests (Desktop & Mobile)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        env:
+          VITE_BASE_PATH: /
+        run: npm run build
+
+      - name: Install Playwright & Chromium for smoke checks
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+
+      - name: Run 1280px & 375px browser smoke tests across all routes
+        run: npm run test:smoke
