@@ -59,6 +59,10 @@ const toolComponents: Record<string, LazyExoticComponent<ComponentType>> = {
   'device-info': lazy(() => import('./tools/device-info/DeviceInfoTool')),
   'camera-recorder': lazy(() => import('./tools/camera-recorder/CameraRecorderTool')),
   'data-faker': lazy(() => import('./tools/data-faker/DataFakerTool')),
+  'api-security': lazy(() => import('./tools/api-security/ApiSecurityTool')),
+  'oauth-saml': lazy(() => import('./tools/oauth-saml/OauthSamlTool')),
+  'jwk-ssh': lazy(() => import('./tools/jwk-ssh/JwkSshTool')),
+  'har-exif': lazy(() => import('./tools/har-exif/HarExifTool')),
   'network-diagnostics': lazy(() => import('./tools/network-diagnostics/NetworkDiagnosticsTool')),
 }
 

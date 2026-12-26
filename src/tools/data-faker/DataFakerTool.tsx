@@ -135,8 +135,11 @@ export default function DataFakerTool() {
           <span>Developer Data Faker &amp; Random Studio</span>
         </h1>
         <p className="text-sm text-slate-600 dark:text-zinc-400">
-          Generate Insomnia-style mock API payloads, structured JSON/CSV/SQL seed datasets, random numbers, random colors, and Luhn test cards 100% locally via Web Crypto (no external API needed).
+          Generate Insomnia-style mock API payloads, structured JSON/CSV/SQL seed datasets, random numbers, random colors, and Luhn test cards locally.
         </p>
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+          🔒 No External Faker API Consumed: Every fake name, email, number, color, template, and test card runs 100% locally via Web Crypto CSPRNG (<code>crypto.getRandomValues</code>) with zero outbound requests.
+        </div>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800">

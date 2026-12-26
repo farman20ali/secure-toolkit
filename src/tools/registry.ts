@@ -934,6 +934,71 @@ export const tools: ToolDefinition[] = [
     ],
   },
   {
+    id: 'api-security',
+    path: '/tools/api-security',
+    title: 'cURL, Webhook HMAC & CSP Studio',
+    icon: '🛡️',
+    description:
+      'Convert cURL to fetch/Python/Go with credential leak checks, verify GitHub/Stripe/Slack webhook HMAC signatures, and audit or build CSP headers.',
+    category: 'web-security',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['curl', 'fetch', 'webhook', 'hmac', 'stripe', 'github', 'slack', 'csp', 'security headers', 'hsts'],
+    subTools: [
+      { id: 'curl-conv', title: 'cURL → fetch / Python / Go', tab: 'curl', keywords: ['curl', 'fetch', 'python', 'go'] },
+      { id: 'webhook-hmac', title: 'Webhook HMAC Debugger', tab: 'webhook', keywords: ['webhook', 'hmac', 'stripe', 'github', 'slack'] },
+      { id: 'csp-audit', title: 'Security Headers & CSP Builder', tab: 'headers-csp', keywords: ['csp', 'hsts', 'headers'] },
+    ],
+  },
+  {
+    id: 'oauth-saml',
+    path: '/tools/oauth-saml',
+    title: 'OAuth PKCE & SAML 2.0 Debugger',
+    icon: '🎫',
+    description:
+      'Generate OAuth 2.0 PKCE S256 verifiers/challenges and decode/audit Base64 or Deflate SAML 2.0 assertions locally.',
+    category: 'tokens',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['oauth', 'pkce', 's256', 'oidc', 'saml', 'sso', 'assertion', 'authorization url'],
+    subTools: [
+      { id: 'oauth-pkce', title: 'OAuth 2.0 PKCE & Auth URL', tab: 'pkce', keywords: ['oauth', 'pkce', 'oidc'] },
+      { id: 'saml-debug', title: 'SAML 2.0 Decoder & Audit', tab: 'saml', keywords: ['saml', 'sso', 'xml'] },
+    ],
+  },
+  {
+    id: 'jwk-ssh',
+    path: '/tools/jwk-ssh',
+    title: 'JWK ↔ PEM & SSH Key Fingerprint',
+    icon: '🔑',
+    description:
+      'Convert RSA/EC/Ed25519 keys between JWK JSON and PEM, compute RFC 7638 jkt thumbprints, and inspect OpenSSH SHA-256 fingerprints.',
+    category: 'pki',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['jwk', 'pem', 'spki', 'pkcs8', 'rfc7638', 'ssh', 'ed25519', 'fingerprint'],
+    subTools: [
+      { id: 'jwk-pem', title: 'JWK ↔ PEM & RFC 7638 Thumbprint', tab: 'jwk-pem', keywords: ['jwk', 'pem', 'jkt'] },
+      { id: 'ssh-fp', title: 'OpenSSH Public Key Fingerprint', tab: 'ssh', keywords: ['ssh', 'ed25519', 'rsa', 'sha256'] },
+    ],
+  },
+  {
+    id: 'har-exif',
+    path: '/tools/har-exif',
+    title: 'HAR Auditor & Image EXIF Stripper',
+    icon: '🔎',
+    description:
+      'Audit HTTP Archive (.har) captures offline for leaked tokens & slow requests, and inspect or strip JPEG/GPS EXIF metadata from images.',
+    category: 'secrets',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['har', 'http archive', 'waterfall', 'exif', 'gps', 'metadata', 'privacy', 'image strip'],
+    subTools: [
+      { id: 'har-audit', title: 'HAR HTTP Capture & Secret Audit', tab: 'har', keywords: ['har', 'capture', 'leak'] },
+      { id: 'exif-strip', title: 'Image EXIF Inspector & Stripper', tab: 'exif', keywords: ['exif', 'gps', 'strip', 'metadata'] },
+    ],
+  },
+  {
     id: 'network-diagnostics',
     path: '/tools/network-diagnostics',
     title: 'Live DNS (Cloudflare/Google/Quad9) & Ports',

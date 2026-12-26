@@ -21,7 +21,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' http://127.0.0.1:3001 http://localhost:3001 https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://api.frankfurter.dev https://open.er-api.com https://cloudflare-dns.com https://dns.google https://dns.quad9.net:5053 ipc: http://ipc.localhost tauri: https://tauri.localhost; base-uri 'self'; form-action 'none';"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' http://127.0.0.1:3001 http://localhost:3001 https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://api.frankfurter.dev https://open.er-api.com https://cloudflare-dns.com https://dns.google https://dns.adguard-dns.com https://dns.quad9.net:5053 ipc: http://ipc.localhost tauri: https://tauri.localhost; base-uri 'self'; form-action 'none';"
     }
   },
   "bundle": {
