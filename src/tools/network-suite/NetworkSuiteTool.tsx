@@ -145,7 +145,7 @@ export default function NetworkSuiteTool() {
               <label className="text-xs font-semibold text-slate-500">
                 CIDR or IP / Netmask (e.g. <code>192.168.10.42/24</code> or <code>192.168.10.42/255.255.255.0</code>)
               </label>
-              <div className="flex gap-1.5 text-[11px]">
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
                 {['192.168.10.42/24', '10.0.0.0/16', '172.16.4.12/255.255.252.0', '100.64.0.1/10'].map((ex) => (
                   <button
                     key={ex}
@@ -213,7 +213,7 @@ export default function NetworkSuiteTool() {
                 <div className="text-xs font-bold uppercase text-slate-500">
                   Subnet Splitter (Child Networks, capped at 64 rows)
                 </div>
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <label className="font-semibold">Split into /{Math.max(subnetRes.data.prefix, splitTargetPrefix)}:</label>
                   <input
                     type="range"
