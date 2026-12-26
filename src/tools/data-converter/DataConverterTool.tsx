@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import {
   computeStructuralJsonDiff,
@@ -17,8 +18,10 @@ const SAMPLE_JSON = `{
   }
 }`
 
+const DATA_CONVERTER_TABS = ['convert', 'diff'] as const
+
 export default function DataConverterTool() {
-  const [tab, setTab] = useState<'convert' | 'diff'>('convert')
+  const [tab, setTab] = useTabParam(DATA_CONVERTER_TABS, 'convert')
   const [sourceFormat, setSourceFormat] = useState<StructuredFormat>('json')
   const [targetFormat, setTargetFormat] = useState<StructuredFormat>('yaml')
   const [sourceText, setSourceText] = useState(SAMPLE_JSON)

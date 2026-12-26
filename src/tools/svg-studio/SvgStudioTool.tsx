@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
+import { useTabParam } from '../../lib/useTabParam'
 import { generateSvgPlaceholder, sanitizeSvgSafe } from './svg-studio.logic'
 
+const SVG_STUDIO_TABS = ['placeholder', 'sanitizer'] as const
+
 export default function SvgStudioTool() {
-  const [tab, setTab] = useState<'placeholder' | 'sanitizer'>('placeholder')
+  const [tab, setTab] = useTabParam(SVG_STUDIO_TABS, 'placeholder')
 
   const [width, setWidth] = useState(400)
   const [height, setHeight] = useState(220)
@@ -57,7 +60,7 @@ export default function SvgStudioTool() {
 
       {tab === 'placeholder' ? (
         <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
+          <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold mb-1">Width (px)</label>
@@ -101,9 +104,9 @@ export default function SvgStudioTool() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
+          <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4 overflow-hidden">
             <img src={svgDataUri} alt="SVG Preview" className="max-w-full rounded-xl border border-slate-200 dark:border-zinc-800 mx-auto" />
-            <pre className="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+            <pre className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
               {generatedSvg}
             </pre>
           </div>
@@ -117,12 +120,12 @@ export default function SvgStudioTool() {
               onChange={(e) => setRawSvg(e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 p-4 font-mono text-xs"
             />
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase text-slate-500">Sanitized Safe SVG</span>
                 <CopyButton text={sanitizedRes.sanitized} />
               </div>
-              <pre className="h-52 overflow-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+              <pre className="h-52 w-full max-w-full overflow-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                 {sanitizedRes.sanitized}
               </pre>
             </div>

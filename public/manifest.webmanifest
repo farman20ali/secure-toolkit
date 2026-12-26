@@ -1,0 +1,17 @@
+{
+  "name": "Secure Toolkit — Developer Security & IT Lab",
+  "short_name": "Secure Toolkit",
+  "description": "Privacy-first security laboratory and IT developer utilities running locally.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

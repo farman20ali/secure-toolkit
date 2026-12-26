@@ -194,7 +194,13 @@ const BANNER_FONT: Record<string, string[]> = {
   ' ': ['   ', '   ', '   ', '   ', '   '],
 }
 
-export function renderAsciiBanner(input: string, fillChar = '█'): string {
+export type AsciiBannerStyle = 'block' | 'slant' | 'box'
+
+export function renderAsciiBanner(
+  input: string,
+  fillChar = '█',
+  style: AsciiBannerStyle = 'block',
+): string {
   const text = input.toUpperCase().slice(0, 32)
   if (!text.trim()) return ''
   const rows = ['', '', '', '', '']
@@ -204,5 +210,18 @@ export function renderAsciiBanner(input: string, fillChar = '█'): string {
       rows[r] += glyph[r]!.replace(/█/g, fillChar) + '  '
     }
   }
-  return rows.map((r) => r.trimEnd()).join('\n')
+  const trimmedRows = rows.map((r) => r.trimEnd())
+  if (style === 'slant') {
+    return trimmedRows.map((row, idx) => ' '.repeat(4 - idx) + row).join('\n')
+  }
+  if (style === 'box') {
+    const width = Math.max(...trimmedRows.map((r) => r.length), 0)
+    const border = `+${'-'.repeat(width + 4)}+`
+    return [
+      border,
+      ...trimmedRows.map((row) => `|  ${row.padEnd(width, ' ')}  |`),
+      border,
+    ].join('\n')
+  }
+  return trimmedRows.join('\n')
 }

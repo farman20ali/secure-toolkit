@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import {
   auditChmodSecurity,
@@ -10,8 +11,10 @@ import {
   type ChmodMatrix,
 } from './chmod-ports.logic'
 
+const CHMOD_PORTS_TABS = ['chmod', 'ports'] as const
+
 export default function ChmodPortsTool() {
-  const [tab, setTab] = useState<'chmod' | 'ports'>('chmod')
+  const [tab, setTab] = useTabParam(CHMOD_PORTS_TABS, 'chmod')
 
   const [matrix, setMatrix] = useState<ChmodMatrix>(() => chmodOctalToMatrix('755'))
   const [octalInput, setOctalInput] = useState('755')

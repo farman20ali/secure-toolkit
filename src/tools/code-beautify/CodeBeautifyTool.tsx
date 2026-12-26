@@ -6,85 +6,207 @@ import { autoRepairJson } from '../json-explorer/json-explorer.logic'
 type FormatLang = 'json' | 'yaml' | 'xml' | 'html' | 'sql' | 'text'
 type TabSize = '2' | '4' | 'tab'
 
-// Helper to format XML/HTML
+const HTML_VOID_TAGS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr',
+])
+const PRESERVE_WHITESPACE_TAGS = new Set(['pre', 'code', 'textarea', 'script', 'style'])
+
+// Helper to format XML/HTML while preserving whitespace inside <pre>/<code>/<textarea>/<script>/<style>
 function formatXmlHtml(code: string, indentChar: string, isMinify = false): { formatted: string; error: string | null } {
   try {
-    const clean = code.replace(/\s+/g, ' ').trim()
-    if (isMinify) {
-      const minified = clean.replace(/>\s+</g, '><')
-      return { formatted: minified, error: null }
-    }
+    const trimmed = code.trim()
+    if (!trimmed) return { formatted: '', error: null }
 
-    const reg = /(<[^>]+>)/g
-    const parts = clean.replace(/>\s*</g, '><').split(reg)
+    const tokens = trimmed.match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<![^>]+>|<\/?[a-zA-Z0-9:_-]+(?:\s+[^<>]*?)?\/?>|[^<]+/g)
+    if (!tokens) return { formatted: trimmed, error: null }
+
+    const lines: string[] = []
     let depth = 0
-    let formatted = ''
+    let preserveTag: string | null = null
 
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i]?.trim()
-      if (!part) continue
+    for (const token of tokens) {
+      if (token.startsWith('<')) {
+        const isClosing = token.startsWith('</')
+        const isCommentOrDecl = token.startsWith('<!--') || token.startsWith('<?') || token.startsWith('<!')
+        const isSelfClosing = token.endsWith('/>')
+        const tagMatch = token.match(/^<\/?\s*([a-zA-Z0-9:_-]+)/)
+        const tagName = tagMatch ? tagMatch[1]!.toLowerCase() : ''
 
-      if (part.startsWith('</')) {
-        depth = Math.max(0, depth - 1)
-        formatted += '\n' + indentChar.repeat(depth) + part
-      } else if (part.startsWith('<?') || part.startsWith('<!') || part.startsWith('<!--')) {
-        formatted += '\n' + indentChar.repeat(depth) + part
-      } else if (part.startsWith('<') && part.endsWith('/>')) {
-        formatted += '\n' + indentChar.repeat(depth) + part
-      } else if (part.startsWith('<')) {
-        formatted += '\n' + indentChar.repeat(depth) + part
-        depth++
+        if (isClosing) {
+          if (preserveTag === tagName) preserveTag = null
+          depth = Math.max(0, depth - 1)
+          lines.push(isMinify ? token : `${indentChar.repeat(depth)}${token}`)
+        } else if (isCommentOrDecl || isSelfClosing || HTML_VOID_TAGS.has(tagName)) {
+          lines.push(isMinify ? token : `${indentChar.repeat(depth)}${token}`)
+        } else {
+          lines.push(isMinify ? token : `${indentChar.repeat(depth)}${token}`)
+          if (PRESERVE_WHITESPACE_TAGS.has(tagName)) preserveTag = tagName
+          depth++
+        }
+      } else if (preserveTag) {
+        lines.push(token)
       } else {
-        formatted += '\n' + indentChar.repeat(depth) + part
+        const normalizedText = token.replace(/\s+/g, ' ').trim()
+        if (normalizedText) {
+          lines.push(isMinify ? normalizedText : `${indentChar.repeat(depth)}${normalizedText}`)
+        }
       }
     }
-    return { formatted: formatted.trim(), error: null }
+
+    if (isMinify) {
+      return { formatted: lines.join(''), error: null }
+    }
+    return { formatted: lines.join('\n').trim(), error: null }
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)
     return { formatted: '', error: `XML/HTML format error: ${msg}` }
   }
 }
 
-// Helper to format SQL
+const SQL_MULTI_KEYWORDS = [
+  'LEFT OUTER JOIN',
+  'RIGHT OUTER JOIN',
+  'FULL OUTER JOIN',
+  'CROSS JOIN',
+  'INNER JOIN',
+  'LEFT JOIN',
+  'RIGHT JOIN',
+  'FULL JOIN',
+  'GROUP BY',
+  'ORDER BY',
+  'INSERT INTO',
+  'DELETE FROM',
+  'UNION ALL',
+]
+
+const SQL_MAJOR_CLAUSES = new Set([
+  'SELECT', 'FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'OFFSET',
+  'JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'FULL JOIN', 'CROSS JOIN',
+  'LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'FULL OUTER JOIN',
+  'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'UNION', 'UNION ALL',
+  'WITH', 'RETURNING', 'EXCEPT', 'INTERSECT',
+])
+
+const SQL_SUB_CLAUSES = new Set(['AND', 'OR', 'ON'])
+
+const SQL_KEYWORDS = new Set([
+  ...SQL_MAJOR_CLAUSES,
+  ...SQL_SUB_CLAUSES,
+  'AS', 'ASC', 'DESC', 'DISTINCT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END',
+  'IN', 'NOT', 'NULL', 'IS', 'LIKE', 'ILIKE', 'BETWEEN', 'EXISTS', 'INTO', 'BY',
+])
+
+// String/comment-safe SQL tokenizer & formatter
 function formatSqlQuery(code: string, indentChar: string, isMinify = false): { formatted: string; error: string | null } {
   try {
+    const trimmed = code.trim()
+    if (!trimmed) return { formatted: '', error: null }
+
+    const tokenRegex = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\(|\)|,|;|\b(?:LEFT\s+OUTER\s+JOIN|RIGHT\s+OUTER\s+JOIN|FULL\s+OUTER\s+JOIN|CROSS\s+JOIN|INNER\s+JOIN|LEFT\s+JOIN|RIGHT\s+JOIN|FULL\s+JOIN|GROUP\s+BY|ORDER\s+BY|INSERT\s+INTO|DELETE\s+FROM|UNION\s+ALL)\b|[a-zA-Z_][a-zA-Z0-9_$.]*|[0-9]+(?:\.[0-9]+)?|<>|!=|<=|>=|::|[=<>+\-*/%]+/gi
+    const rawTokens = trimmed.match(tokenRegex) ?? [trimmed]
+
     if (isMinify) {
-      const minified = code.replace(/\s+/g, ' ').trim()
-      return { formatted: minified, error: null }
+      const compact = rawTokens
+        .map((t) => (t.startsWith('--') ? `${t}\n` : t))
+        .join(' ')
+        .replace(/\s+\(/g, '(')
+        .replace(/\(\s+/g, '(')
+        .replace(/\s+\)/g, ')')
+        .replace(/\s+,/g, ',')
+        .replace(/\s+;/g, ';')
+        .replace(/ +/g, ' ')
+        .trim()
+      return { formatted: compact, error: null }
     }
 
-    const keywords = [
-      'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'JOIN', 'LEFT JOIN', 'RIGHT JOIN',
-      'INNER JOIN', 'OUTER JOIN', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT',
-      'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'UNION', 'ON'
-    ]
+    let parenDepth = 0
+    let inSelectList = false
+    const out: string[] = []
+    const newline = (extraIndent = 0) => `\n${indentChar.repeat(Math.max(0, parenDepth + extraIndent))}`
 
-    let cleaned = code.replace(/\s+/g, ' ').trim()
+    for (let i = 0; i < rawTokens.length; i++) {
+      const tok = rawTokens[i]!
+      const isLiteralOrComment =
+        tok.startsWith("'") || tok.startsWith('"') || tok.startsWith('`') || tok.startsWith('--') || tok.startsWith('/*')
 
-    keywords.forEach((kw) => {
-      const regex = new RegExp('\\b' + kw + '\\b', 'gi')
-      cleaned = cleaned.replace(regex, kw)
-    })
+      if (isLiteralOrComment) {
+        if (tok.startsWith('--')) {
+          out.push(out.length ? ` ${tok}${newline()}` : `${tok}${newline()}`)
+        } else {
+          if (out.length && !out[out.length - 1]!.endsWith('(') && !out[out.length - 1]!.endsWith('\n') && !out[out.length - 1]!.endsWith(indentChar)) {
+            out.push(' ')
+          }
+          out.push(tok)
+        }
+        continue
+      }
 
-    const majorClauses = [
-      'SELECT', 'FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT',
-      'JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'OUTER JOIN',
-      'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'UNION'
-    ]
+      const normalized = tok.replace(/\s+/g, ' ').toUpperCase()
+      const isKw = SQL_KEYWORDS.has(normalized) || SQL_MULTI_KEYWORDS.includes(normalized)
+      const tokenOut = isKw ? normalized : tok
 
-    let formatted = cleaned
-    majorClauses.forEach((clause) => {
-      const regex = new RegExp('(\\s)(' + clause + '\\b)', 'g')
-      formatted = formatted.replace(regex, '\n$2')
-    })
+      if (tok === '(') {
+        const prev = out[out.length - 1]?.trim().toUpperCase() ?? ''
+        if (prev && !SQL_KEYWORDS.has(prev) && !['=', ','].includes(prev)) {
+          out.push('(')
+        } else {
+          if (out.length && !out[out.length - 1]!.endsWith('\n') && !out[out.length - 1]!.endsWith(' ')) out.push(' ')
+          out.push('(')
+        }
+        parenDepth++
+        continue
+      }
 
-    const subClauses = ['AND', 'OR', 'ON']
-    subClauses.forEach((clause) => {
-      const regex = new RegExp('(\\s)(' + clause + '\\b)', 'g')
-      formatted = formatted.replace(regex, '\n' + indentChar + '$2')
-    })
+      if (tok === ')') {
+        parenDepth = Math.max(0, parenDepth - 1)
+        out.push(')')
+        continue
+      }
 
-    return { formatted: formatted.trim(), error: null }
+      if (tok === ',') {
+        out.push(',')
+        if (inSelectList && parenDepth === 0) {
+          out.push(newline(1))
+        }
+        continue
+      }
+
+      if (tok === ';') {
+        inSelectList = false
+        out.push(';')
+        if (i < rawTokens.length - 1) out.push('\n\n')
+        continue
+      }
+
+      if (SQL_MAJOR_CLAUSES.has(normalized)) {
+        inSelectList = normalized === 'SELECT'
+        if (out.length && !out[out.length - 1]!.endsWith('\n\n')) {
+          out.push(newline())
+        }
+        out.push(tokenOut)
+        continue
+      }
+
+      if (SQL_SUB_CLAUSES.has(normalized)) {
+        inSelectList = false
+        out.push(`${newline(1)}${tokenOut}`)
+        continue
+      }
+
+      if (
+        out.length &&
+        !out[out.length - 1]!.endsWith('(') &&
+        !out[out.length - 1]!.endsWith('\n') &&
+        !out[out.length - 1]!.endsWith(indentChar) &&
+        !out[out.length - 1]!.endsWith(' ')
+      ) {
+        out.push(' ')
+      }
+      out.push(tokenOut)
+    }
+
+    return { formatted: out.join('').replace(/[ \t]+\n/g, '\n').trim(), error: null }
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)
     return { formatted: '', error: `SQL format error: ${msg}` }

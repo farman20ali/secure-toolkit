@@ -1,0 +1,35 @@
+name: Commit Tauri Icons to Repo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  commit-icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate Tauri Icon Assets
+        run: node script/generate-tauri-icon.mjs
+
+      - name: Commit Icons to Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src-tauri/icons src-tauri/tauri.conf.json
+          if git diff --cached --quiet; then
+            echo "Icons are already up to date."
+          else
+            git commit -m "chore(desktop): commit generated Tauri app icons"
+            git push
+          fi

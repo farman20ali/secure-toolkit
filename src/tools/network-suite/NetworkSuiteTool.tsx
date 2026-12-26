@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
+import { useTabParam } from '../../lib/useTabParam'
 import {
   calculateIpv4Subnet,
   convertIpv4Formats,
@@ -9,8 +10,10 @@ import {
   lookupMacVendorOffline,
 } from './network-suite.logic'
 
+const NETWORK_SUITE_TABS = ['subnet', 'converter', 'range', 'ipv6', 'mac'] as const
+
 export default function NetworkSuiteTool() {
-  const [tab, setTab] = useState<'subnet' | 'converter' | 'range' | 'ipv6' | 'mac'>('subnet')
+  const [tab, setTab] = useTabParam(NETWORK_SUITE_TABS, 'subnet')
 
   const [cidr, setCidr] = useState('192.168.10.42/24')
   const [ipv4, setIpv4] = useState('192.168.1.1')

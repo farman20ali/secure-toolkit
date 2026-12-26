@@ -31,6 +31,8 @@ struct SmtpSendPayload {
     pass: String,
     from: String,
     to: Vec<String>,
+    cc: Option<Vec<String>>,
+    bcc: Option<Vec<String>>,
     subject: String,
     body: String,
     is_html: bool,
@@ -108,6 +110,32 @@ fn send_smtp_native(payload: SmtpSendPayload) -> Result<SmtpSendResponse, String
                 .parse()
                 .map_err(|e| format!("Invalid To address '{}': {}", recipient, e))?,
         );
+    }
+
+    if let Some(cc_list) = &payload.cc {
+        for cc in cc_list {
+            let trimmed = cc.trim();
+            if !trimmed.is_empty() {
+                builder = builder.cc(
+                    trimmed
+                        .parse()
+                        .map_err(|e| format!("Invalid CC address '{}': {}", trimmed, e))?,
+                );
+            }
+        }
+    }
+
+    if let Some(bcc_list) = &payload.bcc {
+        for bcc in bcc_list {
+            let trimmed = bcc.trim();
+            if !trimmed.is_empty() {
+                builder = builder.bcc(
+                    trimmed
+                        .parse()
+                        .map_err(|e| format!("Invalid BCC address '{}': {}", trimmed, e))?,
+                );
+            }
+        }
     }
 
     let content_type = if payload.is_html {

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
+import { CommandPalette } from '../components/CommandPalette'
 import { useTheme } from '../context/useTheme'
 import { tools } from '../tools/registry'
 import { isTauriDesktop } from '../lib/runtime'
@@ -9,9 +10,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const inDesktop = isTauriDesktop()
 
   const currentTool = tools.find((t) => t.path === location.pathname)
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className="flex min-h-screen bg-white text-slate-900 font-sans antialiased dark:bg-zinc-950 dark:text-zinc-100">
@@ -23,7 +36,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Top Header Navbar */}
         <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               {/* Mobile Sidebar Toggle */}
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -35,7 +48,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
               <Link
                 to="/"
-                className="flex items-center gap-2 font-bold tracking-tight text-slate-900 dark:text-zinc-50 hover:text-emerald-500 transition-colors"
+                className="flex items-center gap-2 font-bold tracking-tight text-slate-900 dark:text-zinc-50 hover:text-emerald-500 transition-colors shrink-0"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
                   🛡️
@@ -45,18 +58,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
               {/* Current Location Breadcrumb */}
               {currentTool && (
-                <div className="hidden md:flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 border-l border-zinc-300 dark:border-zinc-800 pl-3">
+                <div className="hidden md:flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 border-l border-zinc-300 dark:border-zinc-800 pl-3 min-w-0">
                   <span>/</span>
-                  <span className="font-semibold text-slate-800 dark:text-zinc-200 flex items-center gap-1.5">
+                  <span className="font-semibold text-slate-800 dark:text-zinc-200 flex items-center gap-1.5 truncate">
                     <span>{currentTool.icon}</span>
-                    <span>{currentTool.title}</span>
+                    <span className="truncate">{currentTool.title}</span>
                     {currentTool.runtime === 'relay-or-desktop' && (
-                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 shrink-0">
                         Relay / Desktop
                       </span>
                     )}
                     {currentTool.runtime === 'browser-hardware' && (
-                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 shrink-0">
                         Hardware API
                       </span>
                     )}
@@ -66,7 +79,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
 
             {/* Top Right Controls */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="flex items-center gap-2 rounded-lg border border-zinc-300 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-500/60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                title="Open Command Palette (Ctrl+K)"
+              >
+                <span>🔍</span>
+                <span className="hidden sm:inline">Quick Jump</span>
+                <kbd className="hidden md:inline rounded border border-slate-300 dark:border-zinc-700 px-1 py-0.2 text-[10px] font-mono opacity-80">
+                  Ctrl+K
+                </kbd>
+              </button>
+
               {inDesktop && (
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                   🖥️ Desktop App
@@ -104,6 +130,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </p>
         </footer>
       </div>
+
+      <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   )
 }

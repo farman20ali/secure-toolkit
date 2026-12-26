@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTabParam } from '../../lib/useTabParam'
 import { CopyButton } from '../../components/CopyButton'
 import {
   binaryToText,
@@ -9,16 +10,18 @@ import {
   textToNato,
   textToUnicodeEntities,
   toNumeronym,
+  type AsciiBannerStyle,
 } from './text-transformer.logic'
 
-type TransformerTab = 'case' | 'slug-numeronym' | 'nato' | 'binary' | 'unicode' | 'ascii'
+const TRANSFORMER_TABS = ['case', 'slug-numeronym', 'nato', 'binary', 'unicode', 'ascii'] as const
 
 export default function TextTransformerTool() {
-  const [tab, setTab] = useState<TransformerTab>('case')
+  const [tab, setTab] = useTabParam(TRANSFORMER_TABS, 'case')
   const [input, setInput] = useState('Secure Toolkit 2026')
   const [slugSep, setSlugSep] = useState('-')
   const [binaryInput, setBinaryInput] = useState('01001000 01101001')
   const [fillChar, setFillChar] = useState('█')
+  const [bannerStyle, setBannerStyle] = useState<AsciiBannerStyle>('block')
 
   const cases = useMemo(() => convertCases(input), [input])
   const slug = useMemo(() => slugifyText(input, slugSep), [input, slugSep])
@@ -33,7 +36,10 @@ export default function TextTransformerTool() {
     }
   }, [binaryInput])
   const unicodeOut = useMemo(() => textToUnicodeEntities(input), [input])
-  const asciiBanner = useMemo(() => renderAsciiBanner(input, fillChar || '█'), [input, fillChar])
+  const asciiBanner = useMemo(
+    () => renderAsciiBanner(input, fillChar || '█', bannerStyle),
+    [input, fillChar, bannerStyle],
+  )
 
   return (
     <div className="space-y-6">
@@ -217,20 +223,37 @@ export default function TextTransformerTool() {
       {tab === 'ascii' && (
         <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold">Glyph Character:</span>
-              {['█', '#', '*', '@'].map((ch) => (
-                <button
-                  key={ch}
-                  type="button"
-                  onClick={() => setFillChar(ch)}
-                  className={`rounded px-2.5 py-1 font-mono border ${
-                    fillChar === ch ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-300 dark:border-zinc-700'
-                  }`}
-                >
-                  {ch}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold">Style:</span>
+                {(['block', 'slant', 'box'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setBannerStyle(st)}
+                    className={`rounded px-2.5 py-1 capitalize border ${
+                      bannerStyle === st ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-300 dark:border-zinc-700'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold">Glyph Character:</span>
+                {['█', '#', '*', '@'].map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => setFillChar(ch)}
+                    className={`rounded px-2.5 py-1 font-mono border ${
+                      fillChar === ch ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-300 dark:border-zinc-700'
+                    }`}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
             </div>
             <CopyButton text={asciiBanner} label="Copy Banner" />
           </div>

@@ -75,6 +75,9 @@ export default function SmtpTesterTool() {
   const [relayUrl, setRelayUrl] = useState(() => {
     return localStorage.getItem('smtp_relay_url') ?? deriveRelayUrl()
   })
+  const [relayToken, setRelayToken] = useState(() => {
+    return sessionStorage.getItem('secure_toolkit_relay_token') ?? ''
+  })
   const [relayStatus, setRelayStatus] = useState<RelayStatus>('idle')
   const [relayTesting, setRelayTesting] = useState(false)
   const [relayResult, setRelayResult] = useState<{ success?: boolean; message?: string; error?: string } | null>(null)
@@ -218,6 +221,9 @@ export default function SmtpTesterTool() {
     setRelayResult(null)
 
     try {
+      const ccList = config.ccEmail?.trim() ? config.ccEmail.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : undefined
+      const bccList = config.bccEmail?.trim() ? config.bccEmail.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : undefined
+
       if (isTauriDesktop() && attachments.length === 0) {
         const { invoke } = await import('@tauri-apps/api/core')
         const res = await invoke<{ success: boolean; message: string }>('send_smtp_native', {
@@ -229,6 +235,8 @@ export default function SmtpTesterTool() {
             pass: cleanedPass,
             from: config.fromEmail || config.username,
             to: recipientsList,
+            cc: ccList ?? [],
+            bcc: bccList ?? [],
             subject: config.subject,
             body: config.body,
             isHtml: Boolean(config.isHtml),
@@ -239,11 +247,13 @@ export default function SmtpTesterTool() {
         return
       }
 
-      const ccList = config.ccEmail?.trim() ? config.ccEmail.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : undefined
-      const bccList = config.bccEmail?.trim() ? config.bccEmail.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : undefined
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (relayToken.trim()) {
+        headers.Authorization = `Bearer ${relayToken.trim()}`
+      }
       const res = await fetch(relayUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           host: config.host,
           port: config.port,
@@ -322,9 +332,14 @@ export default function SmtpTesterTool() {
         if (preview.cc) payload.cc = preview.cc
         if (preview.bcc) payload.bcc = preview.bcc
 
+        const mergeHeaders: Record<string, string> = { 'Content-Type': 'application/json' }
+        if (relayToken.trim()) {
+          mergeHeaders.Authorization = `Bearer ${relayToken.trim()}`
+        }
+
         const res = await fetch(relayUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: mergeHeaders,
           body: JSON.stringify(payload),
         })
         const data = await res.json()
@@ -961,6 +976,22 @@ export default function SmtpTesterTool() {
                         setRelayStatus('idle')
                       }}
                       onBlur={(e) => localStorage.setItem('smtp_relay_url', e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Relay Access Token <span className="font-normal text-slate-500">(printed by npm run relay)</span>
+                    </label>
+                    <input
+                      type="password"
+                      value={relayToken}
+                      onChange={(e) => {
+                        setRelayToken(e.target.value)
+                        sessionStorage.setItem('secure_toolkit_relay_token', e.target.value)
+                      }}
+                      placeholder="Paste per-run Relay Access Token..."
                       className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                     />
                   </div>

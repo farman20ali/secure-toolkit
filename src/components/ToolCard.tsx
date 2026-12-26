@@ -4,9 +4,11 @@ import { categories } from '../tools/registry'
 
 type ToolCardProps = {
   tool: ToolDefinition
+  isFavorite?: boolean
+  onToggleFavorite?: (toolId: string) => void
 }
 
-export function ToolCard({ tool }: ToolCardProps) {
+export function ToolCard({ tool, isFavorite = false, onToggleFavorite }: ToolCardProps) {
   const categoryDef = categories.find((c) => c.id === tool.category)
 
   return (
@@ -39,6 +41,25 @@ export function ToolCard({ tool }: ToolCardProps) {
             <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               {categoryDef?.title || tool.category}
             </span>
+            {onToggleFavorite && (
+              <button
+                type="button"
+                aria-label={isFavorite ? `Remove ${tool.title} from favorites` : `Add ${tool.title} to favorites`}
+                title={isFavorite ? 'Remove from Favorites' : 'Pin to Favorites'}
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onToggleFavorite(tool.id)
+                }}
+                className={`rounded-md px-1.5 py-0.5 text-sm leading-none transition ${
+                  isFavorite
+                    ? 'text-amber-500 hover:text-amber-400'
+                    : 'text-slate-300 hover:text-amber-400 dark:text-zinc-600 dark:hover:text-amber-400'
+                }`}
+              >
+                {isFavorite ? '★' : '☆'}
+              </button>
+            )}
           </div>
         </div>
 

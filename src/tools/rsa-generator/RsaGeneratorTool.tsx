@@ -28,7 +28,7 @@ type RsaKeyPair = {
 }
 
 export default function RsaGeneratorTool() {
-  const [keySize, setKeySize] = useState<1024 | 2048 | 4096>(2048)
+  const [keySize, setKeySize] = useState<2048 | 4096>(2048)
   const [keys, setKeys] = useState<RsaKeyPair | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -98,8 +98,8 @@ export default function RsaGeneratorTool() {
           <p className="text-xs text-zinc-500">
             Higher values offer greater security but take longer to generate.
           </p>
-          <div className="flex gap-2 pt-2">
-            {([1024, 2048, 4096] as const).map((size) => (
+          <div className="flex flex-wrap gap-2 pt-2">
+            {([2048, 4096] as const).map((size) => (
               <button
                 key={size}
                 type="button"
@@ -110,7 +110,7 @@ export default function RsaGeneratorTool() {
                     : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700'
                 }`}
               >
-                {size} {size === 2048 ? '(Standard)' : size === 4096 ? '(Ultra Secure)' : '(Legacy)'}
+                {size} {size === 2048 ? '(Standard)' : '(Ultra Secure)'}
               </button>
             ))}
           </div>

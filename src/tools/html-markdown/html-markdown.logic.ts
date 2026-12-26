@@ -30,36 +30,106 @@ export function decodeHtmlEntities(input: string): string {
     .replace(/&#39;/g, "'")
 }
 
-/**
- * Strips dangerous tags, inline event handlers, and javascript:/data: URLs from HTML.
- */
-export function sanitizeHtmlSafe(rawHtml: string): { sanitized: string; removedWarnings: string[] } {
-  const warnings: string[] = []
-  let html = rawHtml
+const SAFE_HTML_TAGS = new Set([
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'p', 'br', 'hr', 'ul', 'ol', 'li',
+  'blockquote', 'pre', 'code',
+  'strong', 'b', 'em', 'i', 'u', 's', 'del', 'mark',
+  'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'span', 'div', 'sub', 'sup',
+])
 
-  const scriptRegex = /<\s*(script|iframe|object|embed|style|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>|<\s*(script|iframe|object|embed|link|meta)[^>]*\/?>/gi
-  if (scriptRegex.test(html)) {
-    warnings.push('Removed active/dangerous HTML tags (<script>, <iframe>, <object>, etc.).')
-    html = html.replace(scriptRegex, '')
+const SAFE_HTML_ATTRS = new Set([
+  'href', 'src', 'alt', 'title', 'target', 'rel',
+  'class', 'id', 'width', 'height', 'colspan', 'rowspan', 'scope',
+])
+
+export function isSafeSanitizedUrl(rawUrl: string, allowDataImage = false): boolean {
+  // Strip ASCII control characters and whitespace before scheme inspection
+  let cleaned = ''
+  for (const ch of rawUrl) {
+    const code = ch.charCodeAt(0)
+    if (code > 0x20 && code !== 0x7f) cleaned += ch
   }
-
-  const eventHandlerRegex = /\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
-  if (eventHandlerRegex.test(html)) {
-    warnings.push('Stripped inline event handlers (onclick, onerror, onload, etc.).')
-    html = html.replace(eventHandlerRegex, '')
+  const lower = cleaned.toLowerCase()
+  if (!lower) return true
+  if (lower.startsWith('#') || lower.startsWith('/') || lower.startsWith('./') || lower.startsWith('../')) {
+    return true
   }
-
-  const jsUrlRegex = /(href|src|action)\s*=\s*(["'])\s*(?:javascript|vbscript|data:text\/html):[^"']*\2/gi
-  if (jsUrlRegex.test(html)) {
-    warnings.push('Blocked unsafe javascript:/vbscript: URI attributes.')
-    html = html.replace(jsUrlRegex, '$1="#"')
+  if (lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('mailto:') || lower.startsWith('tel:')) {
+    return true
   }
-
-  return { sanitized: html.trim(), removedWarnings: warnings }
+  if (allowDataImage && /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-z0-9+/=]+$/i.test(cleaned)) {
+    return true
+  }
+  // Reject any explicit scheme (javascript:, vbscript:, data:, etc.)
+  if (/^[a-z][a-z0-9+.-]*:/i.test(lower)) {
+    return false
+  }
+  return true
 }
 
 /**
- * Lightweight deterministic Markdown → HTML converter (headings, lists, code, links, emphasis, tables).
+ * DOM-based allowlist HTML sanitizer.
+ * Immune to regex bypasses such as `<img/src=x/onerror=alert(1)>`,
+ * unquoted `href=javascript:...`, and entity-encoded `java&#x73;cript:`.
+ */
+export function sanitizeHtmlSafe(rawHtml: string): { sanitized: string; removedWarnings: string[] } {
+  const warnings = new Set<string>()
+  if (!rawHtml.trim()) return { sanitized: '', removedWarnings: [] }
+
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(rawHtml, 'text/html')
+
+  const walkAndClean = (root: Element) => {
+    const children = Array.from(root.children)
+    for (const el of children) {
+      const tag = el.tagName.toLowerCase()
+      if (!SAFE_HTML_TAGS.has(tag)) {
+        warnings.add(`Removed disallowed HTML element <${tag}>.`)
+        el.remove()
+        continue
+      }
+
+      for (const attr of Array.from(el.attributes)) {
+        const attrName = attr.name.toLowerCase()
+        if (attrName.startsWith('on')) {
+          warnings.add(`Stripped inline event handler "${attrName}".`)
+          el.removeAttribute(attr.name)
+          continue
+        }
+        if (!SAFE_HTML_ATTRS.has(attrName)) {
+          warnings.add(`Removed disallowed attribute "${attrName}".`)
+          el.removeAttribute(attr.name)
+          continue
+        }
+        if (attrName === 'href' || attrName === 'src') {
+          const allowDataImg = tag === 'img' && attrName === 'src'
+          if (!isSafeSanitizedUrl(attr.value, allowDataImg)) {
+            warnings.add(`Blocked unsafe ${attrName} URI scheme.`)
+            el.removeAttribute(attr.name)
+          }
+        }
+      }
+
+      if (tag === 'a' && el.getAttribute('target') === '_blank') {
+        el.setAttribute('rel', 'noopener noreferrer')
+      }
+
+      walkAndClean(el)
+    }
+  }
+
+  walkAndClean(doc.body)
+  return {
+    sanitized: doc.body.innerHTML.trim(),
+    removedWarnings: Array.from(warnings),
+  }
+}
+
+/**
+ * Lightweight deterministic Markdown → HTML converter (headings, lists, code, links, emphasis).
+ * Runs DOM-based sanitization by default.
  */
 export function markdownToHtml(md: string, sanitize = true): { html: string; warnings: string[] } {
   const lines = md.replace(/\r\n/g, '\n').split('\n')
@@ -81,10 +151,13 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
 
   const formatInline = (text: string) =>
     text
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/`([^`]+)`/g, (_m, c: string) => `<code>${encodeHtmlEntities(c)}</code>`)
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, url: string) => {
+        const safeHref = isSafeSanitizedUrl(url, false) ? encodeHtmlEntities(url) : '#'
+        return `<a href="${safeHref}" rel="noopener noreferrer">${label}</a>`
+      })
 
   for (const line of lines) {
     if (line.trim().startsWith('```')) {

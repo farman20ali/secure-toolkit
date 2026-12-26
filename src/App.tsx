@@ -1,10 +1,11 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './layout/Layout'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { HomePage } from './pages/HomePage'
 import { RuntimeBanner } from './components/RuntimeBanner'
 import { getToolById, tools } from './tools/registry'
+import { recordRecentTool } from './lib/toolPreferences'
 
 const toolComponents: Record<string, LazyExoticComponent<ComponentType>> = {
   'smtp-tester': lazy(() => import('./tools/smtp-tester/SmtpTesterTool')),
@@ -74,6 +75,13 @@ function ToolLoadingFallback() {
 
 function ToolRoute({ toolId }: { toolId: string }) {
   const tool = getToolById(toolId)
+
+  useEffect(() => {
+    if (tool && tool.status === 'live') {
+      recordRecentTool(tool.id)
+    }
+  }, [tool])
+
   if (!tool) {
     return <Navigate to="/" replace />
   }
