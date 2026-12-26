@@ -96,25 +96,49 @@ export default function TextInspectorTool() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-3 border-b border-slate-200 dark:border-zinc-800 pb-3">
-        {[
-          { id: 'stats-redact', label: 'Statistics & PII Redactor' },
-          { id: 'lorem', label: 'Lorem Ipsum Generator' },
-          { id: 'emoji', label: 'Emoji, ASCII & Unicode Picker' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id as 'stats-redact' | 'lorem' | 'emoji')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.id
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-100 text-slate-700 dark:bg-zinc-900 dark:text-zinc-300'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800 pb-3">
+        <div className="flex flex-wrap gap-3">
+          {[
+            { id: 'stats-redact', label: 'Statistics & PII Redactor' },
+            { id: 'lorem', label: 'Lorem Ipsum Generator' },
+            { id: 'emoji', label: 'Emoji, ASCII & Unicode Picker' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as 'stats-redact' | 'lorem' | 'emoji')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === t.id
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (tab === 'stats-redact') {
+              setText('User alice.admin@corp.example logged in from 10.24.18.92 using card 4532-1122-3344-5566.')
+              setEnableSmartPii(false)
+              setEnableFixedEdge(false)
+              setKeepStart(2)
+              setKeepEnd(2)
+            } else if (tab === 'lorem') {
+              setParagraphs(3)
+              setWordsPerPara(40)
+              setLoremVersion((v) => v + 1)
+            } else {
+              setEmojiSearch('')
+              setEmojiCategory('All')
+            }
+          }}
+          className="rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+        >
+          ↺ Reset Tab
+        </button>
       </div>
 
       {tab === 'stats-redact' && (

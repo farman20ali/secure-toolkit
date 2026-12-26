@@ -44,6 +44,7 @@ const toolComponents: Record<string, LazyExoticComponent<ComponentType>> = {
   'iban-phone': lazy(() => import('./tools/iban-phone/IbanPhoneTool')),
   'chmod-ports': lazy(() => import('./tools/chmod-ports/ChmodPortsTool')),
   'cron-list': lazy(() => import('./tools/cron-list/CronListTool')),
+  'list-converter': lazy(() => import('./tools/list-converter/ListConverterTool')),
   'git-memo': lazy(() => import('./tools/git-memo/GitMemoTool')),
   'datetime-converter': lazy(() => import('./tools/datetime-converter/DateTimeConverterTool')),
   'color-converter': lazy(() => import('./tools/color-converter/ColorConverterTool')),

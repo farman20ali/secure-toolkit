@@ -22,6 +22,7 @@ const CONSTANTS: Record<string, number> = {
 const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   sqrt: (x) => Math.sqrt(x),
   cbrt: (x) => Math.cbrt(x),
+  nthroot: (x, n) => Math.pow(x, 1 / n),
   abs: (x) => Math.abs(x),
   sin: (x) => Math.sin(x),
   cos: (x) => Math.cos(x),
@@ -42,6 +43,46 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   min: (...args) => Math.min(...args),
   max: (...args) => Math.max(...args),
   hypot: (...args) => Math.hypot(...args),
+}
+
+const SUPERSCRIPT_DIGIT_MAP: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  'ⁿ': 'n',
+}
+
+/**
+ * Normalizes Unicode math symbols (√, ∛, ×, ÷, −, ·, π, τ, φ, superscripts)
+ * into clean ASCII parser syntax so pasted or clicked math characters evaluate seamlessly.
+ */
+export function normalizeMathExpression(raw: string): string {
+  let expr = raw
+    .replace(/×/g, '*')
+    .replace(/·/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/−/g, '-')
+    .replace(/π/g, ' pi ')
+    .replace(/τ/g, ' tau ')
+    .replace(/φ/g, ' phi ')
+
+  // Convert superscripts like 2³ or (x)² -> ^3 / ^2
+  expr = expr.replace(/[⁰¹²³ⁿ]+/g, (seq) => {
+    const mapped = Array.from(seq)
+      .map((ch) => SUPERSCRIPT_DIGIT_MAP[ch] ?? '')
+      .join('')
+    return mapped.length === 1 ? `^${mapped}` : `^(${mapped})`
+  })
+
+  // Convert √(...) -> sqrt(...) and √144 / √pi -> sqrt(144) / sqrt(pi)
+  expr = expr
+    .replace(/√\s*\(/g, 'sqrt(')
+    .replace(/√\s*([a-zA-Z_][a-zA-Z0-9_]*|\d+(?:\.\d+)?)/g, 'sqrt($1)')
+    .replace(/∛\s*\(/g, 'cbrt(')
+    .replace(/∛\s*([a-zA-Z_][a-zA-Z0-9_]*|\d+(?:\.\d+)?)/g, 'cbrt($1)')
+
+  return expr.trim()
 }
 
 function tokenize(expr: string): Token[] {
@@ -110,7 +151,7 @@ function factorial(n: number): number {
 }
 
 export function evaluateMathExpression(raw: string): number {
-  const trimmed = raw.trim()
+  const trimmed = normalizeMathExpression(raw)
   if (!trimmed) throw new Error('Expression is empty')
 
   const tokens = tokenize(trimmed)

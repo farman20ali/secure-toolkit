@@ -88,24 +88,46 @@ export default function HttpAuthMetaTool() {
         </p>
       </header>
 
-      <div className="flex gap-4 border-b border-slate-200 dark:border-zinc-800">
-        {[
-          { id: 'auth', label: 'HTTP Basic Auth Header' },
-          { id: 'meta', label: 'Open Graph & Security Meta Tags' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id as 'auth' | 'meta')}
-            className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
-              tab === t.id
-                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800">
+        <div className="flex gap-4">
+          {[
+            { id: 'auth', label: 'HTTP Basic Auth Header' },
+            { id: 'meta', label: 'Open Graph & Security Meta Tags' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as 'auth' | 'meta')}
+              className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
+                tab === t.id
+                  ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (tab === 'auth') {
+              setUsername('api-client')
+              setPassword('s3cr3t-token')
+              setHeaderToDecode('Authorization: Basic YXBpLWNsaWVudDpzM2NyM3QtdG9rZW4=')
+            } else {
+              setTitle('Secure Toolkit')
+              setDescription('Privacy-first developer security laboratory.')
+              setUrl('https://example.com')
+              setImage('https://example.com/preview.png')
+              setTwitterCard('summary_large_image')
+              setIncludeSecurityMeta(true)
+            }
+          }}
+          className="mb-2 rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+        >
+          ↺ Reset {tab === 'auth' ? 'Auth' : 'Meta'}
+        </button>
       </div>
 
       {tab === 'auth' ? (

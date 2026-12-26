@@ -46,24 +46,45 @@ export default function UlidBip39Tool() {
         </p>
       </header>
 
-      <div className="flex gap-4 border-b border-slate-200 dark:border-zinc-800">
-        {[
-          { id: 'ulid', label: 'ULID Generator & Decoder' },
-          { id: 'bip39', label: 'BIP39 Mnemonic & Seed Studio' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id as 'ulid' | 'bip39')}
-            className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
-              tab === t.id
-                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800">
+        <div className="flex gap-4">
+          {[
+            { id: 'ulid', label: 'ULID Generator & Decoder' },
+            { id: 'bip39', label: 'BIP39 Mnemonic & Seed Studio' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as 'ulid' | 'bip39')}
+              className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition ${
+                tab === t.id
+                  ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (tab === 'ulid') {
+              const fresh = Array.from({ length: 5 }, () => generateUlid())
+              setUlidCount(5)
+              setUlids(fresh)
+              setInspectUlid(fresh[0]!)
+            } else {
+              setStrength(128)
+              setMnemonic(generateBip39Phrase(128))
+              setPassphrase('')
+              setSeedHex('')
+            }
+          }}
+          className="mb-2 rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+        >
+          ↺ Reset {tab === 'ulid' ? 'ULIDs' : 'Mnemonic'}
+        </button>
       </div>
 
       {tab === 'ulid' ? (

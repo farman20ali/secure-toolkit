@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
-import { convertIntegerBase, fromRomanNumeral, toRomanNumeral } from './number-base.logic'
+import { convertIntegerBase, fromRomanNumeral, toRomanNumeral, toRomanParenthesized } from './number-base.logic'
 
 const COMMON_BASES = [
   { label: 'Binary (2)', base: 2 },
@@ -39,9 +39,10 @@ export default function NumberBaseTool() {
   }, [inputNumber, inputBase, customOutBase])
 
   const romanFromDec = useMemo(() => {
-    if (!decimalForRoman.trim()) return { ok: true as const, val: '' }
+    if (!decimalForRoman.trim()) return { ok: true as const, val: '', paren: '' }
     try {
-      return { ok: true as const, val: toRomanNumeral(Number(decimalForRoman)) }
+      const n = Number(decimalForRoman)
+      return { ok: true as const, val: toRomanNumeral(n), paren: toRomanParenthesized(n) }
     } catch (e) {
       return { ok: false as const, err: e instanceof Error ? e.message : String(e) }
     }
@@ -70,9 +71,22 @@ export default function NumberBaseTool() {
 
       {/* Integer Base Converter */}
       <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-          Arbitrary-Precision Integer Base Converter
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            Arbitrary-Precision Integer Base Converter
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              setInputNumber('255')
+              setInputBase(10)
+              setCustomOutBase(32)
+            }}
+            className="rounded-lg border border-slate-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+          >
+            ↺ Reset Bases
+          </button>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2">
@@ -135,40 +149,72 @@ export default function NumberBaseTool() {
 
       {/* Roman Numerals */}
       <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-          Roman Numeral Converter (1 – 3999)
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            Extended Roman Numeral Converter (1 – 3,999,999 via Vinculum Overline / Parentheses)
+          </h2>
+          <div className="flex flex-wrap gap-1.5 text-[11px]">
+            {['2026', '4000', '15499', '1999999'].map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setDecimalForRoman(sample)}
+                className="rounded border border-slate-300 dark:border-zinc-700 px-2 py-0.5 font-mono hover:border-emerald-500"
+              >
+                {Number(sample).toLocaleString()}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setDecimalForRoman('2026')
+                setRomanInput('MMXXVI')
+              }}
+              className="rounded border border-slate-300 dark:border-zinc-700 px-2 py-0.5 font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+            >
+              ↺ Reset
+            </button>
+          </div>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <label className="block text-xs font-semibold">Arabic Integer → Roman</label>
+            <label className="block text-xs font-semibold">Arabic Integer → Roman (1 – 3,999,999)</label>
             <input
               type="number"
               min={1}
-              max={3999}
+              max={3999999}
               value={decimalForRoman}
               onChange={(e) => setDecimalForRoman(e.target.value)}
               className="w-full rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 font-mono text-sm"
             />
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5">
-              <span className={`font-mono text-sm font-bold ${romanFromDec.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
-                {romanFromDec.ok ? romanFromDec.val || '—' : romanFromDec.err}
-              </span>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className={`font-mono text-sm font-bold break-all ${romanFromDec.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
+                  {romanFromDec.ok ? romanFromDec.val || '—' : romanFromDec.err}
+                </div>
+                {romanFromDec.ok && romanFromDec.paren && romanFromDec.paren !== romanFromDec.val && (
+                  <div className="font-mono text-[11px] text-slate-500">
+                    ASCII / Vinculum parens: <strong>{romanFromDec.paren}</strong>
+                  </div>
+                )}
+              </div>
               {romanFromDec.ok && romanFromDec.val && <CopyButton text={romanFromDec.val} />}
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold">Roman → Arabic Integer</label>
+            <label className="block text-xs font-semibold">Roman → Arabic Integer (supports V̅ or (V) for ×1000)</label>
             <input
               type="text"
               value={romanInput}
               onChange={(e) => setRomanInput(e.target.value)}
+              placeholder="e.g. MMXXVI, (XV)CDXCIX, or I̅V̅"
               className="w-full rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 font-mono text-sm uppercase"
             />
             <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5">
               <span className={`font-mono text-sm font-bold ${decFromRoman.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
-                {decFromRoman.ok ? decFromRoman.val || '—' : decFromRoman.err}
+                {decFromRoman.ok && decFromRoman.val ? Number(decFromRoman.val).toLocaleString() : decFromRoman.ok ? '—' : decFromRoman.err}
               </span>
               {decFromRoman.ok && decFromRoman.val && <CopyButton text={decFromRoman.val} />}
             </div>

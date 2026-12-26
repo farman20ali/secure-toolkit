@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import emojisData from '../../data/emojis.json'
+import mathSymbolsData from '../../data/math-keyboard-symbols.json'
 import { computeTextStats, generateLoremIpsum, obfuscateString, redactSensitivePii } from './text-inspector.logic'
 import { calculateTransferEta, percentageChange, percentageOf, whatPercentIs } from '../calculators/calculators.logic'
 import { computeBenchmarkStats } from '../chronometer/chronometer.logic'
@@ -34,6 +35,9 @@ describe('text-inspector, calculators, and chronometer logic', () => {
       expect(item.codePoint.startsWith('U+')).toBe(true)
       expect(item.htmlEntity.startsWith('&')).toBe(true)
     }
+
+    expect(mathSymbolsData.length).toBeGreaterThanOrEqual(80)
+    expect(mathSymbolsData.some((s) => s.char === '∑')).toBe(true)
   })
 
   it('computes percentages, ETA, and benchmark stats', () => {
@@ -45,5 +49,8 @@ describe('text-inspector, calculators, and chronometer logic', () => {
     const bench = computeBenchmarkStats([10, 20, 30, 40, 50])
     expect(bench?.mean).toBe(30)
     expect(bench?.median).toBe(30)
+    expect(bench?.p90).toBe(50)
+    expect(bench?.p99).toBe(50)
+    expect(bench?.cvPercent).toBeGreaterThan(0)
   })
 })

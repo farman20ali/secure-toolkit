@@ -20,22 +20,50 @@ export function intToIpv4(num: number): string {
 
 export interface SubnetInfo {
   cidr: string
+  prefix: number
   networkAddress: string
   broadcastAddress: string
   subnetMask: string
+  subnetMaskBinary: string
+  subnetMaskHex: string
   wildcardMask: string
+  ipBinary: string
   firstHost: string
   lastHost: string
   totalAddresses: number
   usableHosts: number
   ipClass: string
+  scopeLabel: string
   isPrivate: boolean
+}
+
+function formatMaskToPrefix(maskStr: string): number {
+  const maskInt = parseIpv4ToInt(maskStr)
+  let seenZero = false
+  let prefix = 0
+  for (let bit = 31; bit >= 0; bit--) {
+    const isOne = Boolean((maskInt >>> bit) & 1)
+    if (isOne) {
+      if (seenZero) throw new Error(`Non-contiguous subnet mask "${maskStr}"`)
+      prefix++
+    } else {
+      seenZero = true
+    }
+  }
+  return prefix
+}
+
+function toDottedBinary(num: number): string {
+  return [(num >>> 24) & 255, (num >>> 16) & 255, (num >>> 8) & 255, num & 255]
+    .map((o) => o.toString(2).padStart(8, '0'))
+    .join('.')
 }
 
 export function calculateIpv4Subnet(cidrInput: string): SubnetInfo {
   const [ipPart, prefixPart] = cidrInput.trim().split('/')
-  if (!ipPart || prefixPart === undefined) throw new Error('Expected CIDR notation like 192.168.1.0/24')
-  const prefix = Number(prefixPart)
+  if (!ipPart || prefixPart === undefined) throw new Error('Expected CIDR (192.168.1.0/24) or IP/Mask (192.168.1.0/255.255.255.0)')
+
+  const prefix = prefixPart.includes('.') ? formatMaskToPrefix(prefixPart) : Number(prefixPart)
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) throw new Error('CIDR prefix must be 0..32')
 
   const ipInt = parseIpv4ToInt(ipPart)
@@ -52,25 +80,59 @@ export function calculateIpv4Subnet(cidrInput: string): SubnetInfo {
   const secondOctet = (ipInt >>> 16) & 255
   const ipClass =
     firstOctet < 128 ? 'A' : firstOctet < 192 ? 'B' : firstOctet < 224 ? 'C' : firstOctet < 240 ? 'D (Multicast)' : 'E'
-  const isPrivate =
-    firstOctet === 10 ||
-    (firstOctet === 172 && secondOctet >= 16 && secondOctet <= 31) ||
-    (firstOctet === 192 && secondOctet === 168) ||
-    firstOctet === 127
+
+  let scopeLabel = 'Public Internet'
+  let isPrivate = false
+  if (firstOctet === 10 || (firstOctet === 172 && secondOctet >= 16 && secondOctet <= 31) || (firstOctet === 192 && secondOctet === 168)) {
+    scopeLabel = 'Private (RFC 1918)'
+    isPrivate = true
+  } else if (firstOctet === 100 && secondOctet >= 64 && secondOctet <= 127) {
+    scopeLabel = 'Shared CGNAT (RFC 6598)'
+    isPrivate = true
+  } else if (firstOctet === 169 && secondOctet === 254) {
+    scopeLabel = 'Link-Local (RFC 3927)'
+    isPrivate = true
+  } else if (firstOctet === 127) {
+    scopeLabel = 'Loopback (RFC 1122)'
+    isPrivate = true
+  } else if (firstOctet >= 224 && firstOctet <= 239) {
+    scopeLabel = 'Multicast'
+  }
 
   return {
     cidr: `${intToIpv4(network)}/${prefix}`,
+    prefix,
     networkAddress: intToIpv4(network),
     broadcastAddress: intToIpv4(broadcast),
     subnetMask: intToIpv4(mask),
+    subnetMaskBinary: toDottedBinary(mask),
+    subnetMaskHex: `0x${(mask >>> 0).toString(16).toUpperCase().padStart(8, '0')}`,
     wildcardMask: intToIpv4(wildcard),
+    ipBinary: toDottedBinary(ipInt),
     firstHost,
     lastHost,
     totalAddresses,
     usableHosts,
     ipClass,
+    scopeLabel,
     isPrivate,
   }
+}
+
+export function splitIpv4Subnet(cidrInput: string, targetPrefix: number, limit = 64): string[] {
+  const base = calculateIpv4Subnet(cidrInput)
+  if (!Number.isInteger(targetPrefix) || targetPrefix < base.prefix || targetPrefix > 32) {
+    throw new Error(`Target prefix must be between /${base.prefix} and /32`)
+  }
+  const baseNet = parseIpv4ToInt(base.networkAddress)
+  const step = 2 ** (32 - targetPrefix)
+  const totalSubnets = 2 ** (targetPrefix - base.prefix)
+  const count = Math.min(totalSubnets, limit)
+  const out: string[] = []
+  for (let i = 0; i < count; i++) {
+    out.push(`${intToIpv4((baseNet + i * step) >>> 0)}/${targetPrefix}`)
+  }
+  return out
 }
 
 export function convertIpv4Formats(ip: string): {
@@ -78,21 +140,40 @@ export function convertIpv4Formats(ip: string): {
   decimal: string
   hex: string
   binary: string
+  binaryCompact: string
   ipv6Mapped: string
+  ipv66to4: string
+  ptrReverse: string
 } {
   const num = parseIpv4ToInt(ip)
   const octets = [(num >>> 24) & 255, (num >>> 16) & 255, (num >>> 8) & 255, num & 255]
   const hexOctets = octets.map((o) => o.toString(16).padStart(2, '0').toUpperCase())
+  const binary = octets.map((o) => o.toString(2).padStart(8, '0')).join('.')
   return {
     dotted: intToIpv4(num),
     decimal: String(num),
     hex: `0x${hexOctets.join('')}`,
-    binary: octets.map((o) => o.toString(2).padStart(8, '0')).join('.'),
+    binary,
+    binaryCompact: binary.replace(/\./g, ''),
     ipv6Mapped: `::ffff:${hexOctets[0]}${hexOctets[1]}:${hexOctets[2]}${hexOctets[3]}`.toLowerCase(),
+    ipv66to4: `2002:${hexOctets[0]}${hexOctets[1]}:${hexOctets[2]}${hexOctets[3]}::/48`.toLowerCase(),
+    ptrReverse: `${octets[3]}.${octets[2]}.${octets[1]}.${octets[0]}.in-addr.arpa`,
   }
 }
 
-export function expandIpv4Range(startIp: string, endIp: string, limit = 1024): { ips: string[]; truncated: boolean } {
+export function expandIpv4Range(
+  startIp: string,
+  endIp: string,
+  limit = 1024,
+): {
+  ips: string[]
+  truncated: boolean
+  oldSize: number
+  newCidr: string
+  newStart: string
+  newEnd: string
+  newSize: number
+} {
   const start = parseIpv4ToInt(startIp)
   const end = parseIpv4ToInt(endIp)
   if (end < start) throw new Error('End IP must be >= Start IP')
@@ -101,28 +182,98 @@ export function expandIpv4Range(startIp: string, endIp: string, limit = 1024): {
   const maxIter = Math.min(count, limit)
   const ips: string[] = []
   for (let i = 0; i < maxIter; i++) {
-    ips.push(intToIpv4(start + i))
+    ips.push(intToIpv4((start + i) >>> 0))
   }
-  return { ips, truncated }
+
+  // Compute minimal covering CIDR block (same logic as it-tools IPv4 range expander)
+  let xor = (start ^ end) >>> 0
+  let hostBits = 0
+  while (xor > 0) {
+    hostBits++
+    xor >>>= 1
+  }
+  const prefix = 32 - hostBits
+  const mask = prefix === 0 ? 0 : (0xffffffff << hostBits) >>> 0
+  const newStartInt = (start & mask) >>> 0
+  const newSize = 2 ** hostBits
+  const newEndInt = (newStartInt + newSize - 1) >>> 0
+
+  return {
+    ips,
+    truncated,
+    oldSize: count,
+    newCidr: `${intToIpv4(newStartInt)}/${prefix}`,
+    newStart: intToIpv4(newStartInt),
+    newEnd: intToIpv4(newEndInt),
+    newSize,
+  }
 }
 
-export function generateIpv6Ula(): { prefixCidr: string; firstSubnet: string; sampleAddress: string } {
-  const bytes = new Uint8Array(5)
-  crypto.getRandomValues(bytes)
+export function generateIpv6Ula(seedMac?: string): {
+  prefixCidr: string
+  firstSubnet: string
+  lastSubnet: string
+  sampleAddress: string
+  sourceLabel: string
+} {
+  let bytes: Uint8Array
+  let sourceLabel = 'CSPRNG Random 40-bit Global ID (RFC 4193)'
+
+  const macHex = (seedMac ?? '').replace(/[^0-9a-fA-F]/g, '').toLowerCase()
+  if (macHex.length === 12) {
+    // Deterministic FNV-1a mix of EUI-64 + RFC4193 style prefix derivation for repeatable offline lab use
+    const salt = `rfc4193:${macHex}`
+    let h1 = 0x811c9dc5
+    let h2 = 0x9e3779b9
+    for (let i = 0; i < salt.length; i++) {
+      const code = salt.charCodeAt(i)
+      h1 = Math.imul(h1 ^ code, 0x01000193) >>> 0
+      h2 = Math.imul(h2 ^ (code + i), 0x85ebca6b) >>> 0
+    }
+    bytes = new Uint8Array([
+      (h1 >>> 24) & 0xff,
+      (h1 >>> 16) & 0xff,
+      (h1 >>> 8) & 0xff,
+      (h2 >>> 16) & 0xff,
+      (h2 >>> 8) & 0xff,
+    ])
+    sourceLabel = `MAC-derived ULA (${macHex.match(/.{2}/g)!.join(':')})`
+  } else {
+    bytes = new Uint8Array(5)
+    crypto.getRandomValues(bytes)
+  }
+
   const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('')
   const prefix = `fd${hex.slice(0, 2)}:${hex.slice(2, 6)}:${hex.slice(6, 10)}`
   return {
     prefixCidr: `${prefix}::/48`,
-    firstSubnet: `${prefix}:0001::/64`,
+    firstSubnet: `${prefix}:0000::/64`,
+    lastSubnet: `${prefix}:ffff::/64`,
     sampleAddress: `${prefix}:0001::1`,
+    sourceLabel,
   }
 }
 
-export function generateMacAddress(separator: ':' | '-' | '.' = ':', uppercase = true): string {
+export type MacSeparator = ':' | '-' | '.' | ''
+
+export function generateMacAddress(
+  separator: MacSeparator = ':',
+  uppercase = true,
+  customPrefix = '',
+): string {
   const bytes = new Uint8Array(6)
   for (let i = 0; i < 6; i++) bytes[i] = getRandomInt(256)
-  // Set locally administered bit (0x02), clear multicast bit (0x01)
-  bytes[0] = (bytes[0]! & 0xfe) | 0x02
+
+  const prefixHex = customPrefix.replace(/[^0-9a-fA-F]/g, '').slice(0, 6)
+  if (prefixHex.length >= 2) {
+    bytes[0] = parseInt(prefixHex.slice(0, 2), 16)
+    if (prefixHex.length >= 4) bytes[1] = parseInt(prefixHex.slice(2, 4), 16)
+    if (prefixHex.length === 6) bytes[2] = parseInt(prefixHex.slice(4, 6), 16)
+  } else {
+    // Set locally administered bit (0x02), clear multicast bit (0x01)
+    bytes[0] = (bytes[0]! & 0xfe) | 0x02
+  }
+
   const hexParts = Array.from(bytes).map((b) => {
     const h = b.toString(16).padStart(2, '0')
     return uppercase ? h.toUpperCase() : h
@@ -130,7 +281,18 @@ export function generateMacAddress(separator: ':' | '-' | '.' = ':', uppercase =
   if (separator === '.') {
     return `${hexParts[0]}${hexParts[1]}.${hexParts[2]}${hexParts[3]}.${hexParts[4]}${hexParts[5]}`
   }
+  if (separator === '') {
+    return hexParts.join('')
+  }
   return hexParts.join(separator)
+}
+
+export function macToIpv6LinkLocal(mac: string): string {
+  const hex = mac.replace(/[^0-9a-fA-F]/g, '').toLowerCase()
+  if (hex.length !== 12) return ''
+  const firstByte = parseInt(hex.slice(0, 2), 16) ^ 0x02
+  const b0 = firstByte.toString(16).padStart(2, '0')
+  return `fe80::${b0}${hex.slice(2, 4)}:${hex.slice(4, 6)}ff:fe${hex.slice(6, 8)}:${hex.slice(8, 12)}`
 }
 
 const OFFLINE_OUI_DB: Record<string, string> = {
@@ -272,6 +434,7 @@ export interface MacLookupResult {
   normalized: string
   oui: string
   vendor: string
+  ipv6LinkLocal: string
   isLocallyAdministered: boolean
   isMulticast: boolean
 }
@@ -287,6 +450,7 @@ function resolveMacVendor(
       normalized: '',
       oui: '',
       vendor: 'Invalid MAC address (expected 12 hex characters)',
+      ipv6LinkLocal: '',
       isLocallyAdministered: false,
       isMulticast: false,
     }
@@ -302,7 +466,15 @@ function resolveMacVendor(
     OFFLINE_OUI_DB[oui] ??
     (isLocallyAdministered ? 'Locally Administered / Randomized MAC (No public OUI)' : 'Not in built-in offline OUI table')
 
-  return { valid: true, normalized, oui, vendor, isLocallyAdministered, isMulticast }
+  return {
+    valid: true,
+    normalized,
+    oui,
+    vendor,
+    ipv6LinkLocal: macToIpv6LinkLocal(normalized),
+    isLocallyAdministered,
+    isMulticast,
+  }
 }
 
 export function lookupMacVendorOffline(mac: string): MacLookupResult {

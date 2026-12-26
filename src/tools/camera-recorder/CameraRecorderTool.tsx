@@ -10,21 +10,41 @@ export default function CameraRecorderTool() {
 
   const [active, setActive] = useState(false)
   const [recording, setRecording] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [recordSeconds, setRecordSeconds] = useState(0)
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null)
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
 
-  const stopRecording = () => {
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop()
-    }
+  const clearTimer = () => {
     if (timerRef.current) {
       clearInterval(timerRef.current)
       timerRef.current = null
     }
+  }
+
+  const stopRecording = () => {
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop()
+    }
+    clearTimer()
     setRecording(false)
+    setPaused(false)
+  }
+
+  const pauseOrResumeRecording = () => {
+    const rec = recorderRef.current
+    if (!rec || rec.state === 'inactive') return
+    if (rec.state === 'recording' && typeof rec.pause === 'function') {
+      rec.pause()
+      clearTimer()
+      setPaused(true)
+    } else if (rec.state === 'paused' && typeof rec.resume === 'function') {
+      rec.resume()
+      setPaused(false)
+      timerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000)
+    }
   }
 
   const stopCamera = () => {
@@ -33,6 +53,15 @@ export default function CameraRecorderTool() {
     streamRef.current = null
     if (videoRef.current) videoRef.current.srcObject = null
     setActive(false)
+  }
+
+  const resetAllMedia = () => {
+    stopRecording()
+    if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl)
+    setRecordedVideoUrl(null)
+    setSnapshotUrl(null)
+    setRecordSeconds(0)
+    setError(null)
   }
 
   useEffect(() => {
@@ -94,6 +123,8 @@ export default function CameraRecorderTool() {
     recorder.start(250)
     setRecordSeconds(0)
     setRecording(true)
+    setPaused(false)
+    clearTimer()
     timerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000)
   }
 
@@ -117,7 +148,7 @@ export default function CameraRecorderTool() {
           <span>Camera Recorder &amp; Snapshot Lab</span>
         </h1>
         <p className="text-sm text-slate-600 dark:text-zinc-400">
-          Preview webcam streams locally, record WebM video clips, and capture EXIF-stripped PNG snapshots without uploading anything.
+          Preview webcam streams locally, record/pause WebM video clips, and capture EXIF-stripped PNG snapshots without uploading anything.
         </p>
       </header>
 
@@ -148,13 +179,24 @@ export default function CameraRecorderTool() {
                 ⏺ Start Video Recording
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="rounded-xl border border-red-500/50 bg-red-500/15 px-5 py-2.5 text-xs font-bold text-red-600 dark:text-red-300 animate-pulse"
-              >
-                ⏹ Stop Recording ({recordSeconds}s)
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={pauseOrResumeRecording}
+                  className="rounded-xl border border-sky-500/50 bg-sky-500/15 px-4 py-2.5 text-xs font-bold text-sky-700 dark:text-sky-300"
+                >
+                  {paused ? `▶ Resume (${recordSeconds}s)` : `⏸ Pause (${recordSeconds}s)`}
+                </button>
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className={`rounded-xl border border-red-500/50 bg-red-500/15 px-5 py-2.5 text-xs font-bold text-red-600 dark:text-red-300 ${
+                    paused ? '' : 'animate-pulse'
+                  }`}
+                >
+                  ⏹ Stop Recording ({recordSeconds}s)
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -164,6 +206,16 @@ export default function CameraRecorderTool() {
               Stop Camera
             </button>
           </>
+        )}
+
+        {(snapshotUrl || recordedVideoUrl || error) && (
+          <button
+            type="button"
+            onClick={resetAllMedia}
+            className="rounded-xl border border-slate-300 dark:border-zinc-700 px-4 py-2.5 text-xs font-semibold hover:border-amber-500"
+          >
+            ↺ Reset Captures
+          </button>
         )}
       </div>
 
@@ -182,13 +234,22 @@ export default function CameraRecorderTool() {
           {snapshotUrl ? (
             <>
               <img src={snapshotUrl} alt="Captured snapshot" className="max-h-64 rounded-xl border border-slate-200 dark:border-zinc-800" />
-              <a
-                href={snapshotUrl}
-                download="clean-snapshot.png"
-                className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white"
-              >
-                Download EXIF-Stripped PNG
-              </a>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={snapshotUrl}
+                  download="clean-snapshot.png"
+                  className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white"
+                >
+                  Download EXIF-Stripped PNG
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSnapshotUrl(null)}
+                  className="rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-semibold"
+                >
+                  ↺ Clear Snapshot
+                </button>
+              </div>
             </>
           ) : (
             <span className="text-xs text-slate-500">Captured snapshot will appear here</span>
@@ -198,15 +259,28 @@ export default function CameraRecorderTool() {
 
       {recordedVideoUrl && (
         <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-slate-500">Recorded Video Clip (WebM)</span>
-            <a
-              href={recordedVideoUrl}
-              download="camera-recording.webm"
-              className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white"
-            >
-              Download WebM Video
-            </a>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  URL.revokeObjectURL(recordedVideoUrl)
+                  setRecordedVideoUrl(null)
+                  setRecordSeconds(0)
+                }}
+                className="rounded-lg border border-slate-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-semibold"
+              >
+                ↺ Reset Recording
+              </button>
+              <a
+                href={recordedVideoUrl}
+                download="camera-recording.webm"
+                className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white"
+              >
+                Download WebM Video
+              </a>
+            </div>
           </div>
           <video src={recordedVideoUrl} controls className="w-full max-h-80 rounded-xl border border-slate-200 dark:border-zinc-800 bg-black" />
         </div>

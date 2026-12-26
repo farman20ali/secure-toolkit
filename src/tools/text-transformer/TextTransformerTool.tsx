@@ -56,9 +56,25 @@ export default function TextTransformerTool() {
       </header>
 
       <div className="space-y-2">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-          Input Text
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            Input Text
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setInput('Secure Toolkit 2026')
+              setSlugSep('-')
+              setBinaryInput('01001000 01101001')
+              setFillChar('█')
+              setBannerStyle('block')
+              setBannerScale(1)
+            }}
+            className="rounded-lg border border-slate-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-emerald-500"
+          >
+            ↺ Reset
+          </button>
+        </div>
         <textarea
           rows={3}
           value={input}

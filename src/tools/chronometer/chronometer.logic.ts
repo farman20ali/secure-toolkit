@@ -5,9 +5,17 @@ export interface BenchmarkStats {
   max: number
   mean: number
   median: number
+  p90: number
   p95: number
+  p99: number
   stdDev: number
   variance: number
+  cvPercent: number
+}
+
+function percentile(sorted: number[], p: number): number {
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))
+  return sorted[idx]!
 }
 
 export function computeBenchmarkStats(samples: number[]): BenchmarkStats | null {
@@ -22,12 +30,14 @@ export function computeBenchmarkStats(samples: number[]): BenchmarkStats | null 
   const max = sorted[count - 1]!
   const mid = Math.floor(count / 2)
   const median = count % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!
-  const p95Idx = Math.min(count - 1, Math.ceil(0.95 * count) - 1)
-  const p95 = sorted[p95Idx]!
+  const p90 = percentile(sorted, 90)
+  const p95 = percentile(sorted, 95)
+  const p99 = percentile(sorted, 99)
   const variance = sorted.reduce((acc, v) => acc + (v - mean) ** 2, 0) / count
   const stdDev = Math.sqrt(variance)
+  const cvPercent = mean !== 0 ? (stdDev / Math.abs(mean)) * 100 : 0
 
-  return { count, sum, min, max, mean, median, p95, stdDev, variance }
+  return { count, sum, min, max, mean, median, p90, p95, p99, stdDev, variance, cvPercent }
 }
 
 export function formatStopwatchMs(ms: number): string {

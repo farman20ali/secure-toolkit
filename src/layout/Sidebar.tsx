@@ -52,12 +52,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       {/* Sidebar Panel */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 flex-col border-r border-slate-200 bg-white/95 text-slate-800 backdrop-blur-md transition-transform duration-300 ease-in-out dark:border-zinc-800 dark:bg-zinc-950/95 dark:text-zinc-100 lg:static lg:flex ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 h-dvh flex-col overflow-hidden overscroll-contain border-r border-slate-200 bg-white/95 text-slate-800 backdrop-blur-md transition-transform duration-300 ease-in-out dark:border-zinc-800 dark:bg-zinc-950/95 dark:text-zinc-100 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:flex ${
           isOpen ? 'flex translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        {/* Sidebar Header & Search */}
-        <div className="p-4 border-b border-slate-200 dark:border-zinc-800 space-y-3">
+        {/* Sidebar Header & Search (always pinned at top of sidebar) */}
+        <div className="shrink-0 p-4 border-b border-slate-200 dark:border-zinc-800 space-y-3 bg-white/95 dark:bg-zinc-950/95">
           <div className="flex items-center justify-between">
             <Link
               to="/"
@@ -125,8 +125,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           )}
         </div>
 
-        {/* Tools List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs no-scrollbar">
+        {/* Tools List (scrolls independently without scrolling the main viewport) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-3 text-xs">
           {searchQuery ? (
             <div className="space-y-1">
               <div className="px-2 pb-1 font-bold uppercase text-[11px] tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -220,7 +220,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-slate-200 dark:border-zinc-800 text-center text-[11px] font-medium text-slate-500 dark:text-zinc-500">
+        <div className="shrink-0 p-3 border-t border-slate-200 dark:border-zinc-800 text-center text-[11px] font-medium text-slate-500 dark:text-zinc-500">
           {inDesktop ? `🖥️ ${t('sidebar.desktopMode')}` : `🛡️ ${t('sidebar.browserMode')}`}
         </div>
       </aside>
