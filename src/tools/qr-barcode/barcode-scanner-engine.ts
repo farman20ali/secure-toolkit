@@ -1,12 +1,5 @@
 import jsQR from 'jsqr'
-import {
-  MultiFormatReader,
-  DecodeHintType,
-  BarcodeFormat,
-  HTMLCanvasElementLuminanceSource,
-  HybridBinarizer,
-  BinaryBitmap,
-} from '@zxing/library'
+import type { MultiFormatReader } from '@zxing/library'
 
 export interface ScanResult {
   text: string
@@ -15,13 +8,19 @@ export interface ScanResult {
   durationMs: number
 }
 
-// Global ZXing reader instance with TRY_HARDER hint enabled
+// Global ZXing module + reader instance with TRY_HARDER hint enabled
+type ZxingModule = typeof import('@zxing/library')
+let cachedZxingMod: ZxingModule | null = null
 let cachedZxingReader: MultiFormatReader | null = null
 
-function getZxingReader(): MultiFormatReader {
+async function getZxing(): Promise<{ mod: ZxingModule; reader: MultiFormatReader }> {
+  if (!cachedZxingMod) {
+    cachedZxingMod = await import('@zxing/library')
+  }
   if (!cachedZxingReader) {
+    const { MultiFormatReader, DecodeHintType, BarcodeFormat } = cachedZxingMod
     const reader = new MultiFormatReader()
-    const hints = new Map<DecodeHintType, any>()
+    const hints = new Map<number, unknown>()
     hints.set(DecodeHintType.TRY_HARDER, true)
     hints.set(DecodeHintType.POSSIBLE_FORMATS, [
       BarcodeFormat.QR_CODE,
@@ -41,7 +40,7 @@ function getZxingReader(): MultiFormatReader {
     reader.setHints(hints)
     cachedZxingReader = reader
   }
-  return cachedZxingReader
+  return { mod: cachedZxingMod, reader: cachedZxingReader }
 }
 
 /**
@@ -266,12 +265,14 @@ function tryJsQr(canvas: HTMLCanvasElement): { text: string; format: string } | 
 /**
  * Stage 3: Try ZXing MultiFormatReader on a given canvas
  */
-function tryZxingOnCanvas(canvas: HTMLCanvasElement): { text: string; format: string } | null {
+async function tryZxingOnCanvas(canvas: HTMLCanvasElement): Promise<{ text: string; format: string } | null> {
+  let activeReader: MultiFormatReader | null = null
   try {
-    const reader = getZxingReader()
-    const luminanceSource = new HTMLCanvasElementLuminanceSource(canvas)
-    const binarizer = new HybridBinarizer(luminanceSource)
-    const bitmap = new BinaryBitmap(binarizer)
+    const { mod, reader } = await getZxing()
+    activeReader = reader
+    const luminanceSource = new mod.HTMLCanvasElementLuminanceSource(canvas)
+    const binarizer = new mod.HybridBinarizer(luminanceSource)
+    const bitmap = new mod.BinaryBitmap(binarizer)
     const result = reader.decode(bitmap)
     if (result && result.getText()) {
       return {
@@ -282,7 +283,7 @@ function tryZxingOnCanvas(canvas: HTMLCanvasElement): { text: string; format: st
   } catch {
     // ZXing decode failed on this canvas frame
   } finally {
-    getZxingReader().reset()
+    activeReader?.reset()
   }
   return null
 }
@@ -322,7 +323,7 @@ export async function scanBarcodeFromImage(
 
   // Step 4: Multi-pass pre-processed ZXing
   // Pass 4a: Standard scaled image
-  const zxingStandard = tryZxingOnCanvas(normCanvas)
+  const zxingStandard = await tryZxingOnCanvas(normCanvas)
   if (zxingStandard) {
     return {
       text: zxingStandard.text,
@@ -334,7 +335,7 @@ export async function scanBarcodeFromImage(
 
   // Pass 4b: Contrast Boosted Canvas
   const contrastCanvas = createContrastBoostedCanvas(normCanvas)
-  const zxingContrast = tryZxingOnCanvas(contrastCanvas)
+  const zxingContrast = await tryZxingOnCanvas(contrastCanvas)
   if (zxingContrast) {
     return {
       text: zxingContrast.text,
@@ -346,7 +347,7 @@ export async function scanBarcodeFromImage(
 
   // Pass 4c: Inverted Canvas (white on dark background)
   const invertedCanvas = createInvertedCanvas(normCanvas)
-  const zxingInverted = tryZxingOnCanvas(invertedCanvas)
+  const zxingInverted = await tryZxingOnCanvas(invertedCanvas)
   if (zxingInverted) {
     return {
       text: zxingInverted.text,
@@ -358,7 +359,7 @@ export async function scanBarcodeFromImage(
 
   // Pass 4d: Rotated 90° Canvas (vertical barcodes)
   const rotatedCanvas = createRotatedCanvas(normCanvas, 90)
-  const zxingRotated = tryZxingOnCanvas(rotatedCanvas)
+  const zxingRotated = await tryZxingOnCanvas(rotatedCanvas)
   if (zxingRotated) {
     return {
       text: zxingRotated.text,
@@ -402,7 +403,7 @@ export async function scanCameraFrame(videoElement: HTMLVideoElement): Promise<S
       }
     }
 
-    const zxingRes = tryZxingOnCanvas(normCanvas)
+    const zxingRes = await tryZxingOnCanvas(normCanvas)
     if (zxingRes) {
       return {
         text: zxingRes.text,

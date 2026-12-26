@@ -1,35 +1,75 @@
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './layout/Layout'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { HomePage } from './pages/HomePage'
+import { RuntimeBanner } from './components/RuntimeBanner'
 import { getToolById, tools } from './tools/registry'
 
-import PasswordTool from './tools/password/PasswordTool'
-import UuidTool from './tools/uuid/UuidTool'
-import Base64Tool from './tools/base64/Base64Tool'
-import CodeBeautifyTool from './tools/code-beautify/CodeBeautifyTool'
-import CodeCompareTool from './tools/code-compare/CodeCompareTool'
-import HashGeneratorTool from './tools/hash-generator/HashGeneratorTool'
-import JwtTool from './tools/jwt-decoder/JwtDecoderTool'
-import UrlCodecTool from './tools/url-codec/UrlCodecTool'
-import RsaGeneratorTool from './tools/rsa-generator/RsaGeneratorTool'
-import CertTool from './tools/cert-inspector/CertTool'
-import PasskeyTool from './tools/passkey/PasskeyTool'
-
-import QrBarcodeTool from './tools/qr-barcode/QrBarcodeTool'
-import SecretScannerTool from './tools/secrets/SecretScannerTool'
-import TotpTool from './tools/totp/TotpTool'
-import CryptoLabTool from './tools/cryptography/CryptoLabTool'
-import PasswordAnalyzerTool from './tools/password-analyzer/PasswordAnalyzerTool'
-import UrlAnalyzerTool from './tools/web-security/UrlAnalyzerTool'
-import FileSecurityTool from './tools/file-security/FileSecurityTool'
-import EncodingLabTool from './tools/encoding/EncodingLabTool'
-import SmtpTesterTool from './tools/smtp-tester/SmtpTesterTool'
-import JsonExplorerTool from './tools/json-explorer/JsonExplorerTool'
+const toolComponents: Record<string, LazyExoticComponent<ComponentType>> = {
+  'smtp-tester': lazy(() => import('./tools/smtp-tester/SmtpTesterTool')),
+  'json-explorer': lazy(() => import('./tools/json-explorer/JsonExplorerTool')),
+  'qr-barcode': lazy(() => import('./tools/qr-barcode/QrBarcodeTool')),
+  'secret-scanner': lazy(() => import('./tools/secrets/SecretScannerTool')),
+  totp: lazy(() => import('./tools/totp/TotpTool')),
+  'crypto-lab': lazy(() => import('./tools/cryptography/CryptoLabTool')),
+  'password-analyzer': lazy(() => import('./tools/password-analyzer/PasswordAnalyzerTool')),
+  'url-analyzer': lazy(() => import('./tools/web-security/UrlAnalyzerTool')),
+  'file-security': lazy(() => import('./tools/file-security/FileSecurityTool')),
+  'encoding-lab': lazy(() => import('./tools/encoding/EncodingLabTool')),
+  password: lazy(() => import('./tools/password/PasswordTool')),
+  uuid: lazy(() => import('./tools/uuid/UuidTool')),
+  base64: lazy(() => import('./tools/base64/Base64Tool')),
+  base32: lazy(() => import('./tools/base64/Base64Tool')),
+  'code-beautify': lazy(() => import('./tools/code-beautify/CodeBeautifyTool')),
+  'code-compare': lazy(() => import('./tools/code-compare/CodeCompareTool')),
+  'hash-generator': lazy(() => import('./tools/hash-generator/HashGeneratorTool')),
+  'jwt-decoder': lazy(() => import('./tools/jwt-decoder/JwtDecoderTool')),
+  'url-codec': lazy(() => import('./tools/url-codec/UrlCodecTool')),
+  'rsa-generator': lazy(() => import('./tools/rsa-generator/RsaGeneratorTool')),
+  'cert-inspector': lazy(() => import('./tools/cert-inspector/CertTool')),
+  passkey: lazy(() => import('./tools/passkey/PasskeyTool')),
+  'math-evaluator': lazy(() => import('./tools/math-evaluator/MathEvaluatorTool')),
+  calculators: lazy(() => import('./tools/calculators/CalculatorsTool')),
+  'unit-converter': lazy(() => import('./tools/unit-converter/UnitConverterTool')),
+  chronometer: lazy(() => import('./tools/chronometer/ChronometerTool')),
+  'number-base': lazy(() => import('./tools/number-base/NumberBaseTool')),
+  'text-transformer': lazy(() => import('./tools/text-transformer/TextTransformerTool')),
+  'text-inspector': lazy(() => import('./tools/text-inspector/TextInspectorTool')),
+  'web-reference': lazy(() => import('./tools/web-reference/WebReferenceTool')),
+  'http-auth-meta': lazy(() => import('./tools/http-auth-meta/HttpAuthMetaTool')),
+  'link-ua-decoder': lazy(() => import('./tools/link-ua-decoder/LinkUaDecoderTool')),
+  'html-markdown': lazy(() => import('./tools/html-markdown/HtmlMarkdownTool')),
+  'iban-phone': lazy(() => import('./tools/iban-phone/IbanPhoneTool')),
+  'chmod-ports': lazy(() => import('./tools/chmod-ports/ChmodPortsTool')),
+  'cron-list': lazy(() => import('./tools/cron-list/CronListTool')),
+  'git-memo': lazy(() => import('./tools/git-memo/GitMemoTool')),
+  'datetime-converter': lazy(() => import('./tools/datetime-converter/DateTimeConverterTool')),
+  'color-converter': lazy(() => import('./tools/color-converter/ColorConverterTool')),
+  'base64-file': lazy(() => import('./tools/base64-file/Base64FileTool')),
+  'data-converter': lazy(() => import('./tools/data-converter/DataConverterTool')),
+  'regex-tester': lazy(() => import('./tools/regex-tester/RegexTesterTool')),
+  'docker-compose': lazy(() => import('./tools/docker-compose/DockerComposeTool')),
+  'svg-studio': lazy(() => import('./tools/svg-studio/SvgStudioTool')),
+  'ulid-bip39': lazy(() => import('./tools/ulid-bip39/UlidBip39Tool')),
+  'pdf-inspector': lazy(() => import('./tools/pdf-inspector/PdfInspectorTool')),
+  'network-suite': lazy(() => import('./tools/network-suite/NetworkSuiteTool')),
+  'device-info': lazy(() => import('./tools/device-info/DeviceInfoTool')),
+  'camera-recorder': lazy(() => import('./tools/camera-recorder/CameraRecorderTool')),
+  'network-diagnostics': lazy(() => import('./tools/network-diagnostics/NetworkDiagnosticsTool')),
+}
 
 function routerBasename(): string | undefined {
   const trimmed = import.meta.env.BASE_URL.replace(/\/$/, '')
   return trimmed === '' ? undefined : trimmed
+}
+
+function ToolLoadingFallback() {
+  return (
+    <div className="flex items-center justify-center py-20 text-sm text-slate-500 dark:text-zinc-400">
+      Loading utility module…
+    </div>
+  )
 }
 
 function ToolRoute({ toolId }: { toolId: string }) {
@@ -38,76 +78,41 @@ function ToolRoute({ toolId }: { toolId: string }) {
     return <Navigate to="/" replace />
   }
   if (tool.status === 'coming-soon') {
-    return (
-      <ComingSoonPage title={tool.title} description={tool.description} />
-    )
+    return <ComingSoonPage title={tool.title} description={tool.description} />
   }
-  switch (toolId) {
-    case 'smtp-tester':
-      return <SmtpTesterTool />
-    case 'json-explorer':
-      return <JsonExplorerTool />
-    case 'qr-barcode':
-      return <QrBarcodeTool />
-    case 'secret-scanner':
-      return <SecretScannerTool />
-    case 'totp':
-      return <TotpTool />
-    case 'crypto-lab':
-      return <CryptoLabTool />
-    case 'password-analyzer':
-      return <PasswordAnalyzerTool />
-    case 'url-analyzer':
-      return <UrlAnalyzerTool />
-    case 'file-security':
-      return <FileSecurityTool />
-    case 'encoding-lab':
-      return <EncodingLabTool />
-    case 'password':
-      return <PasswordTool />
-    case 'uuid':
-      return <UuidTool />
-    case 'base64':
-    case 'base32':
-      return <Base64Tool />
-
-    case 'code-beautify':
-      return <CodeBeautifyTool />
-    case 'code-compare':
-      return <CodeCompareTool />
-    case 'hash-generator':
-      return <HashGeneratorTool />
-    case 'jwt-decoder':
-      return <JwtTool />
-    case 'url-codec':
-      return <UrlCodecTool />
-    case 'rsa-generator':
-      return <RsaGeneratorTool />
-    case 'cert-inspector':
-      return <CertTool />
-    case 'passkey':
-      return <PasskeyTool />
-    default:
-      return <Navigate to="/" replace />
+  const ToolComponent = toolComponents[toolId]
+  if (!ToolComponent) {
+    return <Navigate to="/" replace />
   }
+  return (
+    <div className="space-y-6">
+      <RuntimeBanner runtime={tool.runtime} />
+      <Suspense fallback={<ToolLoadingFallback />}>
+        <ToolComponent />
+      </Suspense>
+    </div>
+  )
 }
 
 export default function App() {
+  const Base64Tool = toolComponents.base64
   return (
     <BrowserRouter basename={routerBasename()}>
       <Layout>
         <Routes>
           <Route path="/" element={<HomePage />} />
           {tools.map((tool) => (
-            <Route
-              key={tool.id}
-              path={tool.path}
-              element={<ToolRoute toolId={tool.id} />}
-            />
+            <Route key={tool.id} path={tool.path} element={<ToolRoute toolId={tool.id} />} />
           ))}
-          <Route path="/tools/base32" element={<Base64Tool />} />
+          <Route
+            path="/tools/base32"
+            element={
+              <Suspense fallback={<ToolLoadingFallback />}>
+                <Base64Tool />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
-
         </Routes>
       </Layout>
     </BrowserRouter>

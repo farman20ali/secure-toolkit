@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
-import { useTheme } from '../context/ThemeContext'
+import { useTheme } from '../context/useTheme'
 import { tools } from '../tools/registry'
+import { isTauriDesktop } from '../lib/runtime'
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const inDesktop = isTauriDesktop()
 
   const currentTool = tools.find((t) => t.path === location.pathname)
 
@@ -45,9 +47,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
               {currentTool && (
                 <div className="hidden md:flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 border-l border-zinc-300 dark:border-zinc-800 pl-3">
                   <span>/</span>
-                  <span className="font-semibold text-slate-800 dark:text-zinc-200 flex items-center gap-1">
+                  <span className="font-semibold text-slate-800 dark:text-zinc-200 flex items-center gap-1.5">
                     <span>{currentTool.icon}</span>
                     <span>{currentTool.title}</span>
+                    {currentTool.runtime === 'relay-or-desktop' && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        Relay / Desktop
+                      </span>
+                    )}
+                    {currentTool.runtime === 'browser-hardware' && (
+                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                        Hardware API
+                      </span>
+                    )}
                   </span>
                 </div>
               )}
@@ -55,6 +67,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             {/* Top Right Controls */}
             <div className="flex items-center gap-3">
+              {inDesktop && (
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  🖥️ Desktop App
+                </span>
+              )}
+
               {/* Theme Toggle Button */}
               <button
                 onClick={toggleTheme}
@@ -81,7 +99,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Footer */}
         <footer className="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-xs text-slate-500 dark:text-zinc-500">
-          <p>Zero network server calls • 100% Client-Side Web Crypto Execution</p>
+          <p>
+            Privacy-first execution • Browser-local cryptography &amp; utilities (network-only tools marked Relay / Desktop)
+          </p>
         </footer>
       </div>
     </div>

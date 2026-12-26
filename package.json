@@ -10,13 +10,19 @@
     "test": "vitest run",
     "relay": "node script/server-relay.js",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
+    "@scure/bip39": "^2.5.0",
+    "@tauri-apps/api": "^2.13.0",
     "@zxing/library": "^0.23.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "express": "^5.2.1",
+    "js-yaml": "^5.6.1",
     "jsbarcode": "^3.12.3",
     "jsqr": "^1.4.0",
     "nodemailer": "^10.0.10",
@@ -24,15 +30,18 @@
     "qrcode": "^1.5.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.1"
+    "react-router-dom": "^7.18.1",
+    "smol-toml": "^1.9.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
+    "@tauri-apps/cli": "^2.13.1",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/js-yaml": "^4.0.9",
     "@types/jsbarcode": "^3.11.4",
     "@types/node": "^24.13.2",
     "@types/nodemailer": "^8.0.2",

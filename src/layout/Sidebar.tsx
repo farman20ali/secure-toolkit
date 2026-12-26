@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { categories, tools } from '../tools/registry'
+import { categories, matchesToolSearch, tools, type ToolCategory } from '../tools/registry'
+import { isTauriDesktop } from '../lib/runtime'
 
 interface SidebarProps {
   isOpen: boolean
@@ -10,12 +11,14 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation()
   const [searchQuery, setSearchQuery] = useState('')
+  const [collapsed, setCollapsed] = useState<Partial<Record<ToolCategory, boolean>>>({})
+  const inDesktop = isTauriDesktop()
 
-  const filteredTools = tools.filter(
-    (t) =>
-      t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  const filteredTools = tools.filter((t) => matchesToolSearch(t, searchQuery))
+
+  const toggleCategory = (catId: ToolCategory) => {
+    setCollapsed((prev) => ({ ...prev, [catId]: !prev[catId] }))
+  }
 
   return (
     <>
@@ -60,7 +63,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className="relative">
             <input
               type="text"
-              placeholder="Search tools..."
+              placeholder={`Search ${tools.length} tools...`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500"
@@ -77,7 +80,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         {/* Tools List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-4 text-xs no-scrollbar">
+        <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs no-scrollbar">
           {searchQuery ? (
             <div className="space-y-1">
               <div className="px-2 pb-1 font-semibold uppercase text-[10px] tracking-wider text-slate-400 dark:text-zinc-500">
@@ -90,14 +93,21 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     key={tool.id}
                     to={tool.path}
                     onClick={onClose}
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition-all duration-150 ${
+                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 font-medium transition-all duration-150 ${
                       isActive
                         ? 'bg-emerald-500/15 text-emerald-600 font-bold border-l-2 border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-400'
                         : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
-                    <span className="text-sm">{tool.icon}</span>
-                    <span className="truncate">{tool.title}</span>
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm shrink-0">{tool.icon}</span>
+                      <span className="truncate">{tool.title}</span>
+                    </span>
+                    {tool.runtime === 'relay-or-desktop' && (
+                      <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                        NET
+                      </span>
+                    )}
                   </Link>
                 )
               })}
@@ -109,40 +119,60 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             categories.map((cat) => {
               const catTools = tools.filter((t) => t.category === cat.id)
               if (catTools.length === 0) return null
+              const isCollapsed = Boolean(collapsed[cat.id])
 
               return (
                 <div key={cat.id} className="space-y-1">
-                  <div className="flex items-center gap-1.5 px-2 py-1 font-semibold uppercase text-[10px] tracking-wider text-slate-400 dark:text-zinc-500">
-                    <span>{cat.icon}</span>
-                    <span>{cat.title}</span>
-                  </div>
-                  {catTools.map((tool) => {
-                    const isActive = location.pathname === tool.path
-                    return (
-                      <Link
-                        key={tool.id}
-                        to={tool.path}
-                        onClick={onClose}
-                        className={`flex items-center gap-2.5 rounded-lg px-3 py-2 font-medium transition-all duration-150 ${
-                          isActive
-                            ? 'bg-emerald-500/15 text-emerald-600 font-bold border-l-2 border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-400'
-                            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
-                        }`}
-                      >
-                        <span className="text-sm">{tool.icon}</span>
-                        <span className="truncate">{tool.title}</span>
-                      </Link>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(cat.id)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 font-semibold uppercase text-[10px] tracking-wider text-slate-500 hover:text-slate-800 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors"
+                  >
+                    <span className="flex items-center gap-1.5 truncate">
+                      <span>{cat.icon}</span>
+                      <span className="truncate">{cat.title}</span>
+                      <span className="opacity-70">({catTools.length})</span>
+                    </span>
+                    <span className="text-[10px]">{isCollapsed ? '▸' : '▾'}</span>
+                  </button>
+                  {!isCollapsed &&
+                    catTools.map((tool) => {
+                      const isActive = location.pathname === tool.path
+                      return (
+                        <Link
+                          key={tool.id}
+                          to={tool.path}
+                          onClick={onClose}
+                          className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 font-medium transition-all duration-150 ${
+                            isActive
+                              ? 'bg-emerald-500/15 text-emerald-600 font-bold border-l-2 border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-400'
+                              : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className="text-sm shrink-0">{tool.icon}</span>
+                            <span className="truncate">{tool.title}</span>
+                          </span>
+                          {tool.runtime === 'relay-or-desktop' && (
+                            <span
+                              title="Requires local relay or Tauri desktop app"
+                              className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                            >
+                              NET
+                            </span>
+                          )}
+                        </Link>
+                      )
+                    })}
                 </div>
-              );
+              )
             })
           )}
         </div>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-slate-200 dark:border-zinc-800 text-center text-[11px] font-medium text-slate-400 dark:text-zinc-500">
-          100% Client-Side Executed
+        <div className="p-3 border-t border-slate-200 dark:border-zinc-800 text-center text-[11px] font-medium text-slate-500 dark:text-zinc-500">
+          {inDesktop ? '🖥️ Tauri Desktop Native Mode' : '🛡️ Local-First Browser & Relay'}
         </div>
       </aside>
     </>

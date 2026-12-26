@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { CopyButton } from '../../components/CopyButton'
+import { autoRepairJson } from '../json-explorer/json-explorer.logic'
 
 type FormatLang = 'json' | 'xml' | 'html' | 'sql' | 'text'
 type TabSize = '2' | '4' | 'tab'
@@ -211,16 +212,12 @@ export default function CodeBeautifyTool() {
   const fixJsonErrors = () => {
     if (!input.trim()) return
     try {
-      // Evaluate string as a JS expression using Function (sandboxed browser context)
-      const parsed = new Function(`return (${input})`)()
-      if (parsed !== null && typeof parsed === 'object') {
-        const spacing = tabSize === 'tab' ? '\t' : ' '.repeat(Number(tabSize))
-        const fixed = JSON.stringify(parsed, null, isMinify ? undefined : spacing)
-        setInput(fixed)
-        setError(null)
-      } else {
-        setError('Could not convert to a valid JS object.')
-      }
+      const repaired = autoRepairJson(input, { stripComments: true })
+      const parsed = JSON.parse(repaired)
+      const spacing = tabSize === 'tab' ? '\t' : ' '.repeat(Number(tabSize))
+      const fixed = JSON.stringify(parsed, null, isMinify ? undefined : spacing)
+      setInput(fixed)
+      setError(null)
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e)
       setError(`Failed to auto-fix JSON/JS object: ${msg}`)

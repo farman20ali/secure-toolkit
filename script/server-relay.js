@@ -5,6 +5,8 @@
 const express    = require('express');
 const cors       = require('cors');
 const nodemailer = require('nodemailer');
+const dns        = require('node:dns').promises;
+const net        = require('node:net');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -22,6 +24,43 @@ app.use(express.json());
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/smtp-test-relay', (_req, res) => {
   res.json({ status: 'online', message: 'SMTP CORS Relay is running!' });
+});
+
+// ── Network Diagnostics (DNS & TCP Port Check) ───────────────────────────────
+app.get('/api/net/dns', async (req, res) => {
+  const host = String(req.query.host || '').trim();
+  if (!host) return res.status(400).json({ success: false, error: 'Missing ?host=' });
+  try {
+    const records = await dns.lookup(host, { all: true });
+    res.json({ success: true, hostname: host, addresses: records.map((r) => r.address) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/net/port-check', (req, res) => {
+  const { host, port } = req.body || {};
+  const portNum = Number(port);
+  if (!host || !Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+    return res.status(400).json({ success: false, error: 'Invalid host or port' });
+  }
+  const start = Date.now();
+  const socket = new net.Socket();
+  socket.setTimeout(4000);
+  socket.on('connect', () => {
+    const latencyMs = Date.now() - start;
+    socket.destroy();
+    res.json({ success: true, host, port: portNum, open: true, latencyMs });
+  });
+  socket.on('timeout', () => {
+    socket.destroy();
+    res.json({ success: true, host, port: portNum, open: false, latencyMs: Date.now() - start, error: 'Connection timed out' });
+  });
+  socket.on('error', (err) => {
+    socket.destroy();
+    res.json({ success: true, host, port: portNum, open: false, latencyMs: Date.now() - start, error: err.message });
+  });
+  socket.connect(portNum, String(host));
 });
 
 // ── Send email ────────────────────────────────────────────────────────────────

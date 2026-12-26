@@ -552,7 +552,7 @@ export function tokenizeJsonWithComments(raw: string): JsonToken[] {
     let litVal = ''
     while (
       i < len &&
-      !/[\s\{\}\[\]:,\/"'\`#]/.test(raw[i])
+      !/[\s{}[\]:,/"'`#]/.test(raw[i])
     ) {
       if (raw[i] === '-' && raw[i + 1] === '-') break
       litVal += raw[i]
@@ -1976,7 +1976,7 @@ export function queryJsonPath(data: any, pathQuery: string): any {
   for (const part of parts) {
     if (current === undefined || current === null) return undefined
 
-    const arrayMatch = part.match(/^([^\[]*)(?:\[(\d+|\*)\])$/)
+    const arrayMatch = part.match(/^([^[]*)(?:\[(\d+|\*)\])$/)
     if (arrayMatch) {
       const key = arrayMatch[1]
       const indexStr = arrayMatch[2]
@@ -2292,7 +2292,7 @@ class JavaDtoParser {
     // Handle optional outer curly braces wrapping DTO like {UserSessionDto[...]}
     if (str.startsWith('{') && str.endsWith('}')) {
       const inner = str.slice(1, -1).trim()
-      if (/\b[A-Za-z_$][A-Za-z0-9_$]*\s*[\[\(]\s*(?:[\]\)]|[A-Za-z_$][A-Za-z0-9_$]*\s*=)/.test(inner) || /[A-Za-z_$][A-Za-z0-9_$]*\s*=\s*/.test(inner)) {
+      if (/\b[A-Za-z_$][A-Za-z0-9_$]*\s*[[(]\s*(?:[\])]|[A-Za-z_$][A-Za-z0-9_$]*\s*=)/.test(inner) || /[A-Za-z_$][A-Za-z0-9_$]*\s*=\s*/.test(inner)) {
         str = inner
         this.input = str
         this.pos = 0
@@ -2301,8 +2301,8 @@ class JavaDtoParser {
 
     // Extract DTO block from surrounding log text if present (prioritize uppercase ClassName starting with [A-Z])
     const dtoMatch =
-      str.match(/(\b[A-Z_$][A-Za-z0-9_$]*\s*[\[\(]\s*(?:[\]\)]|[A-Za-z_$][A-Za-z0-9_$]*\s*=))/) ||
-      str.match(/(\b[A-Za-z_$][A-Za-z0-9_$]*\s*[\[\(]\s*(?:[\]\)]|[A-Za-z_$][A-Za-z0-9_$]*\s*=)|\[\s*[A-Za-z_$][A-Za-z0-9_$]*\s*=)/)
+      str.match(/(\b[A-Z_$][A-Za-z0-9_$]*\s*[[(]\s*(?:[\])]|[A-Za-z_$][A-Za-z0-9_$]*\s*=))/) ||
+      str.match(/(\b[A-Za-z_$][A-Za-z0-9_$]*\s*[[(]\s*(?:[\])]|[A-Za-z_$][A-Za-z0-9_$]*\s*=)|\[\s*[A-Za-z_$][A-Za-z0-9_$]*\s*=)/)
     if (dtoMatch && dtoMatch.index !== undefined && dtoMatch.index > 0) {
       str = str.slice(dtoMatch.index)
       this.input = str
@@ -2343,11 +2343,11 @@ class JavaDtoParser {
 
   private isDtoHeader(): boolean {
     const rest = this.input.slice(this.pos)
-    return /^[A-Za-z_$][A-Za-z0-9_$]*\s*[\[\(]/.test(rest)
+    return /^[A-Za-z_$][A-Za-z0-9_$]*\s*[[(]/.test(rest)
   }
 
   private parseDtoObject(): Record<string, any> {
-    const nameMatch = this.input.slice(this.pos).match(/^([A-Za-z_$][A-Za-z0-9_$]*)\s*([\[\(])/)
+    const nameMatch = this.input.slice(this.pos).match(/^([A-Za-z_$][A-Za-z0-9_$]*)\s*([[(])/)
     if (!nameMatch) {
       throw new Error(`Invalid DTO header at position ${this.pos}`)
     }
@@ -2559,7 +2559,7 @@ function hasDtoStructure(input: string): boolean {
   if (!input) return false
   const trimmed = input.trim()
   // Check for DTO header ClassName[...] or ClassName(...) with assignment or empty brackets
-  if (/\b[A-Za-z_$][A-Za-z0-9_$]*\s*[\[\(]\s*(?:[\]\)]|[A-Za-z_$][A-Za-z0-9_$]*\s*=)/.test(trimmed)) {
+  if (/\b[A-Za-z_$][A-Za-z0-9_$]*\s*[[(]\s*(?:[\])]|[A-Za-z_$][A-Za-z0-9_$]*\s*=)/.test(trimmed)) {
     return true
   }
   // Check for field=value pattern (must contain '=' and not be standard JSON object with ':')

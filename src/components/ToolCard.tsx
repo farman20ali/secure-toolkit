@@ -15,13 +15,31 @@ export function ToolCard({ tool }: ToolCardProps) {
       className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 ease-out hover:-translate-y-1 hover:border-emerald-500 hover:shadow-lg dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-emerald-500/60 dark:hover:bg-zinc-900"
     >
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-xl transition-transform duration-200 group-hover:scale-110 dark:bg-zinc-800">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xl transition-transform duration-200 group-hover:scale-110 dark:bg-zinc-800">
             {tool.icon}
           </span>
-          <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            {categoryDef?.title || tool.category}
-          </span>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {tool.runtime === 'relay-or-desktop' && (
+              <span
+                title="Not purely browser-based: requires local relay or Tauri desktop app for live network actions"
+                className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 border border-amber-500/30"
+              >
+                Relay / Desktop
+              </span>
+            )}
+            {tool.runtime === 'browser-hardware' && (
+              <span
+                title="Uses browser device/hardware APIs (WebAuthn, Camera, Sensors)"
+                className="rounded-md bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 border border-sky-500/30"
+              >
+                Hardware API
+              </span>
+            )}
+            <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              {categoryDef?.title || tool.category}
+            </span>
+          </div>
         </div>
 
         <div>
