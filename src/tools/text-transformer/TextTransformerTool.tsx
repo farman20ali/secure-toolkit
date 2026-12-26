@@ -14,6 +14,7 @@ import {
 } from './text-transformer.logic'
 
 const TRANSFORMER_TABS = ['case', 'slug-numeronym', 'nato', 'binary', 'unicode', 'ascii'] as const
+type TransformerTab = (typeof TRANSFORMER_TABS)[number]
 
 export default function TextTransformerTool() {
   const [tab, setTab] = useTabParam(TRANSFORMER_TABS, 'case')
