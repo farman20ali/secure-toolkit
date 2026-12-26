@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
 import { useTabParam } from '../../lib/useTabParam'
 import {
@@ -7,7 +7,9 @@ import {
   expandIpv4Range,
   generateIpv6Ula,
   generateMacAddress,
+  lookupMacVendorLazy,
   lookupMacVendorOffline,
+  type MacLookupResult,
 } from './network-suite.logic'
 
 const NETWORK_SUITE_TABS = ['subnet', 'converter', 'range', 'ipv6', 'mac'] as const
@@ -25,6 +27,28 @@ export default function NetworkSuiteTool() {
     Array.from({ length: 5 }, () => generateMacAddress(':', true)),
   )
   const [macLookupInput, setMacLookupInput] = useState('00:50:56:AA:BB:CC')
+  const [macInfo, setMacInfo] = useState<MacLookupResult>(() => lookupMacVendorOffline('00:50:56:AA:BB:CC'))
+  const [ouiChunkLoaded, setOuiChunkLoaded] = useState(false)
+
+  useEffect(() => {
+    if (tab !== 'mac') return
+    let cancelled = false
+    lookupMacVendorLazy(macLookupInput)
+      .then((res) => {
+        if (!cancelled) {
+          setMacInfo(res)
+          setOuiChunkLoaded(true)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMacInfo(lookupMacVendorOffline(macLookupInput))
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tab, macLookupInput])
 
   const subnetRes = useMemo(() => {
     try {
@@ -49,8 +73,6 @@ export default function NetworkSuiteTool() {
       return { ok: false as const, error: e instanceof Error ? e.message : String(e) }
     }
   }, [rangeStart, rangeEnd])
-
-  const macInfo = useMemo(() => lookupMacVendorOffline(macLookupInput), [macLookupInput])
 
   return (
     <div className="space-y-6">
@@ -262,7 +284,12 @@ export default function NetworkSuiteTool() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-5 space-y-4">
-            <div className="text-xs font-bold uppercase text-slate-500">MAC Address OUI Lookup (Offline Table)</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold uppercase text-slate-500">MAC Address OUI Lookup (Offline)</div>
+              <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                {ouiChunkLoaded ? 'Extended OUI table loaded' : 'Loading extended table…'}
+              </span>
+            </div>
             <input
               type="text"
               value={macLookupInput}

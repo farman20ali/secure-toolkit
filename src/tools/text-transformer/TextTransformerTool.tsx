@@ -23,6 +23,7 @@ export default function TextTransformerTool() {
   const [binaryInput, setBinaryInput] = useState('01001000 01101001')
   const [fillChar, setFillChar] = useState('█')
   const [bannerStyle, setBannerStyle] = useState<AsciiBannerStyle>('block')
+  const [bannerScale, setBannerScale] = useState<1 | 2 | 3>(1)
 
   const cases = useMemo(() => convertCases(input), [input])
   const slug = useMemo(() => slugifyText(input, slugSep), [input, slugSep])
@@ -38,8 +39,8 @@ export default function TextTransformerTool() {
   }, [binaryInput])
   const unicodeOut = useMemo(() => textToUnicodeEntities(input), [input])
   const asciiBanner = useMemo(
-    () => renderAsciiBanner(input, fillChar || '█', bannerStyle),
-    [input, fillChar, bannerStyle],
+    () => renderAsciiBanner(input, fillChar || '█', bannerStyle, bannerScale),
+    [input, fillChar, bannerStyle, bannerScale],
   )
 
   return (
@@ -241,6 +242,28 @@ export default function TextTransformerTool() {
                 ))}
               </div>
               <div className="flex items-center gap-2">
+                <span className="font-semibold">Size:</span>
+                <button
+                  type="button"
+                  onClick={() => setBannerScale((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : 1))}
+                  disabled={bannerScale <= 1}
+                  className="rounded border border-slate-300 dark:border-zinc-700 px-2 py-0.5 font-mono disabled:opacity-40"
+                  aria-label="Decrease banner size"
+                >
+                  −
+                </button>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{bannerScale}x</span>
+                <button
+                  type="button"
+                  onClick={() => setBannerScale((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : 3))}
+                  disabled={bannerScale >= 3}
+                  className="rounded border border-slate-300 dark:border-zinc-700 px-2 py-0.5 font-mono disabled:opacity-40"
+                  aria-label="Increase banner size"
+                >
+                  +
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
                 <span className="font-semibold">Glyph Character:</span>
                 {['█', '#', '*', '@'].map((ch) => (
                   <button
@@ -258,7 +281,7 @@ export default function TextTransformerTool() {
             </div>
             <CopyButton text={asciiBanner} label="Copy Banner" />
           </div>
-          <pre className="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4 font-mono text-xs leading-tight text-emerald-600 dark:text-emerald-400">
+          <pre className="overflow-x-auto whitespace-pre rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4 font-mono text-xs leading-tight text-emerald-600 dark:text-emerald-400 select-all">
             {asciiBanner || 'Enter text above (up to 32 chars)...'}
           </pre>
         </div>

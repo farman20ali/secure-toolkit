@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getToolById, matchesToolSearch, searchSubTools, tools } from '../tools/registry'
 import { useToolPreferences } from '../lib/toolPreferences'
+import { useI18n } from '../context/useI18n'
 
 interface CommandPaletteProps {
   isOpen: boolean
@@ -23,6 +24,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   const [selectedIdx, setSelectedIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const { favorites, recent } = useToolPreferences()
+  const { t } = useI18n()
 
   useEffect(() => {
     if (isOpen) {
@@ -39,27 +41,27 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       const quick: PaletteItem[] = []
       for (const id of [...favorites, ...recent]) {
         if (seen.has(id)) continue
-        const t = getToolById(id)
-        if (!t) continue
+        const tool = getToolById(id)
+        if (!tool) continue
         seen.add(id)
         quick.push({
-          key: `quick-${t.id}`,
-          icon: t.icon,
-          title: t.title,
-          subtitle: favorites.includes(id) ? '★ Favorite' : '🕘 Recently Used',
-          path: t.path,
+          key: `quick-${tool.id}`,
+          icon: tool.icon,
+          title: tool.title,
+          subtitle: favorites.includes(id) ? `★ ${t('palette.favorite')}` : `🕘 ${t('palette.recent')}`,
+          path: tool.path,
         })
       }
-      for (const t of tools) {
+      for (const tool of tools) {
         if (quick.length >= 12) break
-        if (seen.has(t.id)) continue
-        seen.add(t.id)
+        if (seen.has(tool.id)) continue
+        seen.add(tool.id)
         quick.push({
-          key: `tool-${t.id}`,
-          icon: t.icon,
-          title: t.title,
-          subtitle: t.description,
-          path: t.path,
+          key: `tool-${tool.id}`,
+          icon: tool.icon,
+          title: tool.title,
+          subtitle: tool.description,
+          path: tool.path,
         })
       }
       return quick
@@ -69,24 +71,24 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       key: `sub-${m.tool.id}-${m.subTool.id}`,
       icon: m.tool.icon,
       title: `${m.subTool.title}`,
-      subtitle: `${m.tool.title} • Sub-tool`,
+      subtitle: `${m.tool.title} • ${t('palette.subToolSuffix')}`,
       path: m.path,
       badge: 'Tab',
     }))
 
     const toolMatches = tools
-      .filter((t) => matchesToolSearch(t, q))
-      .map((t) => ({
-        key: `tool-${t.id}`,
-        icon: t.icon,
-        title: t.title,
-        subtitle: t.description,
-        path: t.path,
-        badge: t.runtime === 'relay-or-desktop' ? 'NET' : undefined,
+      .filter((tool) => matchesToolSearch(tool, q))
+      .map((tool) => ({
+        key: `tool-${tool.id}`,
+        icon: tool.icon,
+        title: tool.title,
+        subtitle: tool.description,
+        path: tool.path,
+        badge: tool.runtime === 'relay-or-desktop' ? 'NET' : undefined,
       }))
 
     return [...subMatches, ...toolMatches].slice(0, 18)
-  }, [query, favorites, recent])
+  }, [query, favorites, recent, t])
 
   useEffect(() => {
     setSelectedIdx(0)
@@ -135,7 +137,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to any tool or sub-tool (e.g. WiFi QR, bcrypt, YAML, IPv6, JWT)..."
+            placeholder={t('palette.placeholder')}
             className="w-full bg-transparent text-sm text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none"
           />
           <kbd className="rounded border border-slate-300 dark:border-zinc-700 px-1.5 py-0.5 text-[10px] font-mono text-slate-500">
@@ -145,7 +147,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
         <div className="max-h-80 overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-500">No matching tools found for "{query}".</div>
+            <div className="py-8 text-center text-xs text-slate-500">{t('palette.noMatches', { query })}</div>
           ) : (
             items.map((item, idx) => {
               const active = idx === selectedIdx

@@ -5,6 +5,7 @@ import {
   expandIpv4Range,
   generateIpv6Ula,
   generateMacAddress,
+  lookupMacVendorLazy,
   lookupMacVendorOffline,
 } from './network-suite.logic'
 
@@ -25,7 +26,7 @@ describe('network-suite.logic', () => {
     expect(range.truncated).toBe(false)
   })
 
-  it('generates RFC 4193 IPv6 ULA and validates/generates MACs', () => {
+  it('generates RFC 4193 IPv6 ULA and resolves MAC OUIs lazily', async () => {
     const ula = generateIpv6Ula()
     expect(ula.prefixCidr.startsWith('fd')).toBe(true)
 
@@ -34,5 +35,9 @@ describe('network-suite.logic', () => {
     const parsed = lookupMacVendorOffline('00:50:56:AA:BB:CC')
     expect(parsed.valid).toBe(true)
     expect(parsed.vendor).toContain('VMware')
+
+    const lazyParsed = await lookupMacVendorLazy('FA:16:3E:11:22:33')
+    expect(lazyParsed.valid).toBe(true)
+    expect(lazyParsed.vendor).toContain('OpenStack')
   })
 })

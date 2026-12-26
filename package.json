@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "postbuild": "node --input-type=module -e \"import fs from 'node:fs'; fs.copyFileSync('dist/index.html','dist/404.html')\"",
     "test": "vitest run",
+    "test:smoke": "node script/browser-smoke.mjs",
     "relay": "node script/server-relay.js",
     "lint": "oxlint",
     "preview": "vite preview",

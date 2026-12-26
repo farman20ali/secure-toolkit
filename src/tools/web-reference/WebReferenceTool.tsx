@@ -3,32 +3,52 @@ import { CopyButton } from '../../components/CopyButton'
 import { useTabParam } from '../../lib/useTabParam'
 
 const HTTP_STATUSES: { code: number; text: string; category: string; note: string }[] = [
+  { code: 100, text: 'Continue', category: '1xx Informational', note: 'Client should proceed with sending the request body.' },
+  { code: 101, text: 'Switching Protocols', category: '1xx Informational', note: 'Server is switching protocols (e.g. HTTP → WebSocket upgrade).' },
+  { code: 103, text: 'Early Hints', category: '1xx Informational', note: 'Preload hints sent before final HTTP headers.' },
   { code: 200, text: 'OK', category: '2xx Success', note: 'Standard successful HTTP response.' },
-  { code: 201, text: 'Created', category: '2xx Success', note: 'Resource created successfully.' },
+  { code: 201, text: 'Created', category: '2xx Success', note: 'Resource created successfully (typically returned by POST/PUT).' },
+  { code: 202, text: 'Accepted', category: '2xx Success', note: 'Accepted for asynchronous background processing.' },
   { code: 204, text: 'No Content', category: '2xx Success', note: 'Success with empty response body.' },
-  { code: 301, text: 'Moved Permanently', category: '3xx Redirect', note: 'Permanent redirect (cached by browsers).' },
+  { code: 206, text: 'Partial Content', category: '2xx Success', note: 'Range-request byte slice returned (streaming/resumable downloads).' },
+  { code: 301, text: 'Moved Permanently', category: '3xx Redirect', note: 'Permanent redirect (heavily cached by browsers).' },
   { code: 302, text: 'Found', category: '3xx Redirect', note: 'Temporary redirect; verify target to prevent open redirects.' },
+  { code: 304, text: 'Not Modified', category: '3xx Redirect', note: 'Cached response matches ETag/If-Modified-Since.' },
   { code: 307, text: 'Temporary Redirect', category: '3xx Redirect', note: 'Preserves HTTP method and body.' },
   { code: 308, text: 'Permanent Redirect', category: '3xx Redirect', note: 'Permanent redirect preserving HTTP method.' },
   { code: 400, text: 'Bad Request', category: '4xx Client Error', note: 'Malformed syntax or validation failure.' },
   { code: 401, text: 'Unauthorized', category: '4xx Client Error', note: 'Missing or invalid authentication credentials.' },
-  { code: 403, text: 'Forbidden', category: '4xx Client Error', note: 'Authenticated or unauthenticated client lacks authorization.' },
+  { code: 403, text: 'Forbidden', category: '4xx Client Error', note: 'Client authenticated or anonymous lacks authorization.' },
   { code: 404, text: 'Not Found', category: '4xx Client Error', note: 'Resource does not exist (avoid leaking internal paths).' },
   { code: 405, text: 'Method Not Allowed', category: '4xx Client Error', note: 'HTTP verb not supported on endpoint.' },
+  { code: 406, text: 'Not Acceptable', category: '4xx Client Error', note: 'No content matching Accept negotiation headers.' },
+  { code: 408, text: 'Request Timeout', category: '4xx Client Error', note: 'Client took too long to transmit the request.' },
   { code: 409, text: 'Conflict', category: '4xx Client Error', note: 'Request conflicts with current resource state.' },
+  { code: 410, text: 'Gone', category: '4xx Client Error', note: 'Resource permanently deleted and will not return.' },
+  { code: 412, text: 'Precondition Failed', category: '4xx Client Error', note: 'Optimistic lock header (If-Match) failed.' },
   { code: 413, text: 'Content Too Large', category: '4xx Client Error', note: 'Payload exceeds server upload limits (DoS mitigation).' },
+  { code: 414, text: 'URI Too Long', category: '4xx Client Error', note: 'Request target URI exceeds server length limit.' },
   { code: 415, text: 'Unsupported Media Type', category: '4xx Client Error', note: 'Rejects unexpected Content-Type headers.' },
+  { code: 418, text: "I'm a Teapot", category: '4xx Client Error', note: 'RFC 2324 April Fools status sometimes used to reject bots.' },
   { code: 422, text: 'Unprocessable Content', category: '4xx Client Error', note: 'Semantic validation error on JSON/form payload.' },
+  { code: 425, text: 'Too Early', category: '4xx Client Error', note: 'Replay-risk protection on TLS 1.3 0-RTT early data.' },
+  { code: 426, text: 'Upgrade Required', category: '4xx Client Error', note: 'Client must upgrade protocol (e.g. HTTP/1.1 → TLS or WS).' },
   { code: 429, text: 'Too Many Requests', category: '4xx Client Error', note: 'Rate-limiting / brute-force protection triggered.' },
+  { code: 431, text: 'Request Header Fields Too Large', category: '4xx Client Error', note: 'Cookie or header size exceeds server threshold.' },
   { code: 451, text: 'Unavailable For Legal Reasons', category: '4xx Client Error', note: 'Access blocked due to legal demand.' },
   { code: 500, text: 'Internal Server Error', category: '5xx Server Error', note: 'Unhandled error — never expose stack traces in production.' },
+  { code: 501, text: 'Not Implemented', category: '5xx Server Error', note: 'Server lacks support for the request method.' },
   { code: 502, text: 'Bad Gateway', category: '5xx Server Error', note: 'Invalid upstream response from proxy/gateway.' },
   { code: 503, text: 'Service Unavailable', category: '5xx Server Error', note: 'Server overloaded or in maintenance.' },
   { code: 504, text: 'Gateway Timeout', category: '5xx Server Error', note: 'Upstream service failed to respond in time.' },
+  { code: 505, text: 'HTTP Version Not Supported', category: '5xx Server Error', note: 'HTTP protocol major version unsupported.' },
+  { code: 511, text: 'Network Authentication Required', category: '5xx Server Error', note: 'Captive portal login required before network access.' },
 ]
 
 const MIME_ENTRIES: { ext: string; mime: string; risk?: string }[] = [
   { ext: '.json', mime: 'application/json' },
+  { ext: '.yaml / .yml', mime: 'application/yaml' },
+  { ext: '.toml', mime: 'application/toml' },
   { ext: '.xml', mime: 'application/xml', risk: 'Watch for XXE in XML parsers' },
   { ext: '.html / .htm', mime: 'text/html', risk: 'Executable browser context (XSS risk if user-uploaded)' },
   { ext: '.svg', mime: 'image/svg+xml', risk: 'Can embed <script> & onload handlers — sanitize or serve with CSP sandbox' },
@@ -37,11 +57,23 @@ const MIME_ENTRIES: { ext: string; mime: string; risk?: string }[] = [
   { ext: '.png', mime: 'image/png' },
   { ext: '.jpg / .jpeg', mime: 'image/jpeg' },
   { ext: '.webp', mime: 'image/webp' },
+  { ext: '.avif', mime: 'image/avif' },
+  { ext: '.ico', mime: 'image/x-icon' },
+  { ext: '.woff2', mime: 'font/woff2' },
+  { ext: '.ttf', mime: 'font/ttf' },
+  { ext: '.mp4', mime: 'video/mp4' },
+  { ext: '.webm', mime: 'video/webm' },
+  { ext: '.mp3', mime: 'audio/mpeg' },
   { ext: '.pdf', mime: 'application/pdf', risk: 'PDFs can contain JavaScript/actions; serve with Content-Disposition: attachment' },
-  { ext: '.zip', mime: 'application/zip' },
+  { ext: '.docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', risk: 'Check for external XML template/macro abuse' },
+  { ext: '.xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+  { ext: '.zip', mime: 'application/zip', risk: 'Protect against zip bombs and Zip Slip path traversal' },
+  { ext: '.tar', mime: 'application/x-tar', risk: 'Protect against symlink/path traversal on extraction' },
   { ext: '.gz', mime: 'application/gzip' },
+  { ext: '.7z', mime: 'application/x-7z-compressed' },
   { ext: '.csv', mime: 'text/csv', risk: 'Beware CSV formula injection (=, +, -, @)' },
   { ext: '.txt', mime: 'text/plain' },
+  { ext: '.sh', mime: 'application/x-sh', risk: 'Shell script — block in user uploads' },
   { ext: '.wasm', mime: 'application/wasm' },
   { ext: '.exe / .dll', mime: 'application/vnd.microsoft.portable-executable', risk: 'Executable binary — block in user uploads' },
 ]
@@ -65,7 +97,10 @@ export default function WebReferenceTool() {
   useEffect(() => {
     if (tab !== 'keycode') return
     const onKeyDown = (e: KeyboardEvent) => {
-      e.preventDefault()
+      // Allow browser/OS shortcuts (Ctrl+K, Ctrl+R, DevTools, Cmd shortcuts) to pass through
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+      }
       setLastKey({
         key: e.key,
         code: e.code,
