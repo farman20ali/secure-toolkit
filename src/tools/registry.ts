@@ -917,16 +917,33 @@ export const tools: ToolDefinition[] = [
     itToolsAliases: ['Camera recorder'],
   },
   {
+    id: 'data-faker',
+    path: '/tools/data-faker',
+    title: 'Developer Data Faker & Random Studio',
+    icon: '🎲',
+    description:
+      'Insomnia-style mock data generator: build fake JSON/CSV/SQL fixtures, render {{template}} payloads, and roll random numbers/colors locally.',
+    category: 'development',
+    status: 'live',
+    runtime: 'browser-only',
+    keywords: ['faker', 'mock data', 'insomnia', 'random number', 'random color', 'seed', 'test card', 'csv', 'sql'],
+    subTools: [
+      { id: 'faker-schema', title: 'Schema Faker (JSON / CSV / SQL)', tab: 'schema', keywords: ['faker', 'mock', 'csv', 'sql', 'json'] },
+      { id: 'faker-tpl', title: 'Insomnia {{template}} Faker', tab: 'template', keywords: ['insomnia', 'template', 'payload'] },
+      { id: 'faker-quick', title: 'Random Number & Color Roller', tab: 'quick-random', keywords: ['random number', 'random color', 'hex'] },
+    ],
+  },
+  {
     id: 'network-diagnostics',
     path: '/tools/network-diagnostics',
-    title: 'Live DNS & TCP Port Diagnostics',
+    title: 'Live DNS (Cloudflare/Google/Quad9) & Ports',
     icon: '📡',
     description:
-      'Resolve hostnames via system DNS and probe TCP port reachability (requires Tauri Desktop app or local Node relay).',
+      'Resolve DNS directly in browser with key-free DoH (Cloudflare, Google, Quad9) or check System DNS & raw TCP ports via Desktop/Relay.',
     category: 'network',
     status: 'live',
     runtime: 'relay-or-desktop',
-    keywords: ['dns', 'port check', 'tcp', 'ping', 'socket', 'diagnostics'],
+    keywords: ['dns', 'doh', 'cloudflare', 'google dns', 'quad9', 'port check', 'tcp', 'diagnostics'],
   },
 ]
 

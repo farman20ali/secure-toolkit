@@ -37,11 +37,16 @@ const SAFE_HTML_TAGS = new Set([
   'strong', 'b', 'em', 'i', 'u', 's', 'del', 'mark',
   'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
   'span', 'div', 'sub', 'sup',
+  'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+  'text', 'tspan', 'defs', 'lineargradient', 'radialgradient', 'stop', 'title', 'desc',
 ])
 
 const SAFE_HTML_ATTRS = new Set([
   'href', 'src', 'alt', 'title', 'target', 'rel',
-  'class', 'id', 'width', 'height', 'colspan', 'rowspan', 'scope',
+  'class', 'id', 'width', 'height', 'colspan', 'rowspan', 'scope', 'align',
+  'xmlns', 'viewbox', 'd', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
+  'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'opacity', 'transform',
+  'offset', 'stop-color', 'stop-opacity', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight',
 ])
 
 export function isSafeSanitizedUrl(rawUrl: string, allowDataImage = false): boolean {
@@ -159,31 +164,52 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
   }
 
   const formatInline = (text: string) => {
-    const codeSpans: string[] = []
-    let work = text.replace(/`([^`]+)`/g, (_m, c: string) => {
-      const idx = codeSpans.length
-      codeSpans.push(`<code>${encodeHtmlEntities(c)}</code>`)
-      return `%%SEC_CODE_SPAN_${idx}%%`
-    })
+    const placeholders: string[] = []
+    const stash = (html: string) => {
+      const idx = placeholders.length
+      placeholders.push(html)
+      return `%%SEC_MD_TOKEN_${idx}%%`
+    }
 
+    // 1. Protect inline code spans first so formatting rules don't touch code contents
+    let work = text.replace(/`([^`]+)`/g, (_m, c: string) =>
+      stash(`<code>${encodeHtmlEntities(c)}</code>`),
+    )
+
+    // 2. Protect backslash-escaped Markdown punctuation
+    work = work.replace(/\\([\\`*_{}[\]()#+\-.!~|>])/g, (_m, ch: string) =>
+      stash(encodeHtmlEntities(ch)),
+    )
+
+    // 3. Protect images, links, and autolinks BEFORE bold/italic/underscore formatting
+    //    so URLs containing `_` or `~` (e.g. `my_file_name.png`) are never mangled.
     work = work
-      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt: string, url: string) => {
-        const cleanUrl = url.trim()
+      .replace(/!\[([^\]]*)\]\(([^)\s]+(?:\s+"[^"]*")?)\)/g, (_m, alt: string, rawUrl: string) => {
+        const cleanUrl = rawUrl.replace(/\s+"[^"]*"$/, '').trim()
         const safeSrc = isSafeSanitizedUrl(cleanUrl, true) ? encodeHtmlEntities(cleanUrl) : ''
-        return `<img src="${safeSrc}" alt="${encodeHtmlEntities(alt)}" />`
+        return stash(`<img src="${safeSrc}" alt="${encodeHtmlEntities(alt)}" />`)
       })
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, url: string) => {
-        const cleanUrl = url.trim()
+      .replace(/\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)/g, (_m, label: string, rawUrl: string) => {
+        const cleanUrl = rawUrl.replace(/\s+"[^"]*"$/, '').trim()
         const safeHref = isSafeSanitizedUrl(cleanUrl, false) ? encodeHtmlEntities(cleanUrl) : '#'
-        return `<a href="${safeHref}" rel="noopener noreferrer">${label}</a>`
+        const formattedLabel = label.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>')
+        return stash(`<a href="${safeHref}" rel="noopener noreferrer">${formattedLabel}</a>`)
       })
+      .replace(/<(https?:\/\/[^\s<>]+)>/g, (_m, url: string) => {
+        const safeHref = isSafeSanitizedUrl(url, false) ? encodeHtmlEntities(url) : '#'
+        return stash(`<a href="${safeHref}" rel="noopener noreferrer">${encodeHtmlEntities(url)}</a>`)
+      })
+
+    // 4. Inline emphasis, highlight, strikethrough
+    work = work
+      .replace(/==([^=]+)==/g, '<mark>$1</mark>')
       .replace(/~~([^~]+)~~/g, '<del>$1</del>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/__([^_]+)__/g, '<strong>$1</strong>')
       .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
-      .replace(/\b_([^_]+)_\b/g, '<em>$1</em>')
+      .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>')
 
-    return work.replace(/%%SEC_CODE_SPAN_(\d+)%%/g, (_m, idxStr: string) => codeSpans[Number(idxStr)] ?? '')
+    return work.replace(/%%SEC_MD_TOKEN_(\d+)%%/g, (_m, idxStr: string) => placeholders[Number(idxStr)] ?? '')
   }
 
   const splitTableRow = (line: string): string[] =>
@@ -199,15 +225,24 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
     return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c))
   }
 
+  let paragraphLines: string[] = []
+  const flushParagraph = () => {
+    if (paragraphLines.length === 0) return
+    out.push(`<p>${formatInline(paragraphLines.join(' '))}</p>`)
+    paragraphLines = []
+  }
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
+    const trimmed = line.trim()
 
-    if (line.trim().startsWith('```')) {
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      flushParagraph()
       closeLists()
       closeBlockquote()
       if (!inCodeBlock) {
         inCodeBlock = true
-        const lang = line.trim().slice(3).trim().replace(/[^a-zA-Z0-9_-]/g, '')
+        const lang = trimmed.slice(3).trim().replace(/[^a-zA-Z0-9_-]/g, '')
         out.push(lang ? `<pre><code class="language-${lang}">` : '<pre><code>')
       } else {
         inCodeBlock = false
@@ -223,6 +258,7 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
 
     // GFM Table detection: header row + separator row
     if (line.includes('|') && i + 1 < lines.length && lines[i + 1]!.includes('|') && isTableDivider(lines[i + 1]!)) {
+      flushParagraph()
       closeLists()
       closeBlockquote()
       const headers = splitTableRow(line)
@@ -242,15 +278,17 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
 
     const heading = line.match(/^(#{1,6})\s+(.+)$/)
     if (heading) {
+      flushParagraph()
       closeLists()
       closeBlockquote()
       const level = heading[1]!.length
-      out.push(`<h${level}>${formatInline(heading[2]!)}</h${level}>`)
+      out.push(`<h${level}>${formatInline(heading[2]!.trim())}</h${level}>`)
       continue
     }
 
     const bqMatch = line.match(/^\s*>\s?(.*)$/)
     if (bqMatch) {
+      flushParagraph()
       closeLists()
       if (!inBlockquote) {
         out.push('<blockquote>')
@@ -263,6 +301,7 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
 
     const ulMatch = line.match(/^\s*[-*+]\s+(.+)$/)
     if (ulMatch) {
+      flushParagraph()
       if (inOl) {
         out.push('</ol>')
         inOl = false
@@ -284,6 +323,7 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
 
     const olMatch = line.match(/^\s*\d+\.\s+(.+)$/)
     if (olMatch) {
+      flushParagraph()
       if (inUl) {
         out.push('</ul>')
         inUl = false
@@ -297,12 +337,16 @@ export function markdownToHtml(md: string, sanitize = true): { html: string; war
     }
 
     closeLists()
-    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      flushParagraph()
       out.push('<hr />')
-    } else if (line.trim()) {
-      out.push(`<p>${formatInline(line.trim())}</p>`)
+    } else if (!trimmed) {
+      flushParagraph()
+    } else {
+      paragraphLines.push(trimmed)
     }
   }
+  flushParagraph()
   closeLists()
   closeBlockquote()
   if (inCodeBlock) out.push('</code></pre>')
@@ -367,25 +411,18 @@ function domNodeToMarkdown(node: Node, listDepth = 0): string {
       const inner = nodeChildrenToMd(el, listDepth).trim()
       return inner ? `~~${inner}~~` : ''
     }
-    case 'code': {
-      if (el.parentElement?.tagName.toLowerCase() === 'pre') {
-        return el.textContent ?? ''
-      }
-      const txt = (el.textContent ?? '').replace(/`/g, '\\`')
-      return txt ? `\`${txt}\`` : ''
-    }
-    case 'pre': {
-      const codeChild = el.querySelector('code')
-      const cls = codeChild?.getAttribute('class') ?? ''
-      const lang = cls.match(/language-([a-zA-Z0-9_-]+)/)?.[1] ?? ''
-      const rawCode = (codeChild?.textContent ?? el.textContent ?? '').replace(/\n$/, '')
-      return `\n\`\`\`${lang}\n${rawCode}\n\`\`\`\n\n`
+    case 'mark': {
+      const inner = nodeChildrenToMd(el, listDepth).trim()
+      return inner ? `==${inner}==` : ''
     }
     case 'blockquote': {
-      const inner = nodeChildrenToMd(el, listDepth).trim()
+      const inner = nodeChildrenToMd(el, listDepth)
+        .replace(/\n{2,}/g, '\n')
+        .trim()
       if (!inner) return ''
       const quoted = inner
         .split('\n')
+        .filter((line) => line.trim().length > 0)
         .map((line) => `> ${line}`)
         .join('\n')
       return `\n${quoted}\n\n`
