@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeDohJsonResponse } from './network-diagnostics.logic'
+import { DNS_RECORD_TYPE_GUIDES, normalizeDohJsonResponse } from './network-diagnostics.logic'
 
 describe('Network Diagnostics DoH Parser', () => {
-  it('normalizes RFC 8484 JSON DNS responses from Cloudflare/Google/Quad9', () => {
+  it('normalizes RFC 8484 JSON DNS responses from Cloudflare/Google/AdGuard', () => {
     const parsed = normalizeDohJsonResponse(
       'Cloudflare DoH (1.1.1.1)',
       'https://cloudflare-dns.com/dns-query',
@@ -20,5 +20,6 @@ describe('Network Diagnostics DoH Parser', () => {
     expect(parsed.records).toHaveLength(2)
     expect(parsed.records[0]?.typeName).toBe('A')
     expect(parsed.records[1]?.typeName).toBe('AAAA')
+    expect(DNS_RECORD_TYPE_GUIDES.length).toBeGreaterThanOrEqual(10)
   })
 })

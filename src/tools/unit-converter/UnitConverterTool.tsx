@@ -336,6 +336,7 @@ export default function UnitConverterTool() {
                   {currencyAmount || 0} {fromCurrency} equals
                 </div>
                 <div className="font-mono text-2xl font-extrabold text-slate-900 dark:text-zinc-50">
+                  {uniqueCurrencies.find((c) => c.code === toCurrency)?.symbol ?? ''}{' '}
                   {convertedCurrency.toLocaleString(undefined, { maximumFractionDigits: 4 })} {toCurrency}
                 </div>
                 <div className="font-mono text-xs text-slate-600 dark:text-zinc-400">
@@ -360,7 +361,13 @@ export default function UnitConverterTool() {
                   )}
                 </div>
               </div>
-              <CopyButton text={convertedCurrency.toFixed(4)} label="Copy Converted" />
+              <div className="flex flex-wrap gap-2">
+                {(() => {
+                  const sym = uniqueCurrencies.find((c) => c.code === toCurrency)?.symbol
+                  return sym ? <CopyButton text={sym} label={`Copy Icon (${sym})`} /> : null
+                })()}
+                <CopyButton text={convertedCurrency.toFixed(4)} label="Copy Amount" />
+              </div>
             </div>
           </div>
 
@@ -400,7 +407,12 @@ export default function UnitConverterTool() {
                         </td>
                         <td className="px-3 py-2 font-bold text-emerald-600 dark:text-emerald-400">{row.currencyCode}</td>
                         <td className="px-3 py-2 font-sans text-slate-600 dark:text-zinc-300">{row.currencyName}</td>
-                        <td className="px-3 py-2">{row.symbol}</td>
+                        <td className="px-3 py-2">
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="font-bold text-sm">{row.symbol}</span>
+                            <CopyButton text={row.symbol} label="Copy" />
+                          </div>
+                        </td>
                         <td className="px-3 py-2 text-right">{rate}</td>
                         <td className="px-3 py-2 text-right">
                           <button
