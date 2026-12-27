@@ -1,7 +1,7 @@
 {
   "name": "secure-toolkit",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "tauri": "tauri",
+    "release": "node script/release.mjs",
     "tauri:icon": "node script/generate-tauri-icon.mjs",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

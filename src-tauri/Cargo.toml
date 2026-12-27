@@ -2,7 +2,7 @@
 name = "secure-toolkit"
 version = "0.1.2"
 description = "Privacy-first security and IT developer toolkit"
-authors = ["farman20ali"]
+authors = ["alienhub"]
 edition = "2021"
 
 [lib]

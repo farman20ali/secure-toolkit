@@ -73,6 +73,22 @@ cargo tauri dev
 cargo tauri build
 ```
 
+> CI desktop builds in [`.github/workflows/build-desktop.yml`](./.github/workflows/build-desktop.yml) target **Ubuntu (`ubuntu-22.04`)** and **Windows (`windows-latest`)** on `v*` tags.
+
+### Docker & Release Publishing
+```bash
+# Preview version bump + Docker build/push (updates package.json, Tauri, and Dockerfile)
+npm run release -- patch --dry-run
+
+# Bump version and publish alienhub/secure-toolkit:<version> and :latest to Docker Hub
+npm run release -- patch
+
+# Bump, publish Docker image, commit, tag vX.Y.Z, and push to trigger desktop CI
+npm run release -- patch --git-push
+```
+
+See [docs/releasing.md](./docs/releasing.md) for full setup instructions (`.env.release`, `docker login`, multi-arch `buildx`, and custom registries like Harbor).
+
 ### Available Scripts
 | Command | Description |
 |---|---|
@@ -82,6 +98,7 @@ cargo tauri build
 | `npm run lint` | Run OxLint static analysis |
 | `npm run relay` | Start local authenticated `127.0.0.1` SMTP & network relay |
 | `npm run tauri:icon` | Generate multi-resolution Tauri desktop icons into `src-tauri/icons/` |
+| `npm run release` | Bump package/Tauri/Dockerfile versions and build/push Docker image ([docs](./docs/releasing.md)) |
 
 ---
 
