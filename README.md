@@ -3,9 +3,11 @@
 > **Privacy-first security laboratory & developer IT-tools — local-first in your browser or Tauri desktop app.**
 > No telemetry, no analytics, no tracking. Browser-only tools run strictly in local memory; hardware and network-socket tools are explicitly labeled.
 
-**Live site →** [`https://farman20ali.github.io/secure-toolkit/`](https://farman20ali.github.io/secure-toolkit/)
+**Live site →** [`https://farman20ali.github.io/secure-toolkit/`](https://farman20ali.github.io/secure-toolkit/)  
+**Docker Hub →** [`alienhub/secure-toolkit`](https://hub.docker.com/r/alienhub/secure-toolkit)
 
 ![Deploy to GitHub Pages](https://github.com/farman20ali/secure-toolkit/actions/workflows/deploy-pages.yml/badge.svg)
+[![Docker Hub](https://img.shields.io/docker/v/alienhub/secure-toolkit?label=Docker%20Hub&logo=docker&sort=semver)](https://hub.docker.com/r/alienhub/secure-toolkit)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript)
@@ -57,6 +59,14 @@ cd secure-toolkit
 npm install
 npm run dev
 ```
+
+### Self-Hosting with Docker
+Pull and run the prebuilt image from [Docker Hub (`alienhub/secure-toolkit`)](https://hub.docker.com/r/alienhub/secure-toolkit):
+```bash
+docker pull alienhub/secure-toolkit:latest
+docker run -d --name secure-toolkit -p 127.0.0.1:8080:80 --restart unless-stopped alienhub/secure-toolkit:latest
+```
+Then open `http://127.0.0.1:8080` in your browser.
 
 ### Local Relay (for SMTP & Live DNS/Port Diagnostics in Browser)
 ```bash

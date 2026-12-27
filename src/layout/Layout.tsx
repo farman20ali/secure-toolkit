@@ -127,6 +127,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </button>
 
               <a
+                href="https://hub.docker.com/r/alienhub/secure-toolkit"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex rounded-lg border border-zinc-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                title="Self-host with Docker"
+              >
+                Docker 🐳
+              </a>
+
+              <a
                 href="https://github.com/farman20ali/secure-toolkit"
                 target="_blank"
                 rel="noopener noreferrer"
