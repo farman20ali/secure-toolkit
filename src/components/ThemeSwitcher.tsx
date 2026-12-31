@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/useTheme'
 import {
   getThemePreset,
+  ICE_MIST_PALETTE,
+  OCEAN_NIGHT_PALETTE,
   SLATE_DUSK_PALETTE,
   THEME_PRESETS,
   WARM_SAGE_PALETTE,
@@ -21,6 +23,8 @@ const CUSTOM_COLOR_FIELDS: { key: keyof Omit<CustomThemePalette, 'baseMode'>; la
 const STARTER_BASES: { label: string; palette: CustomThemePalette }[] = [
   { label: 'Slate Dusk', palette: SLATE_DUSK_PALETTE },
   { label: 'Warm Paper', palette: WARM_SAGE_PALETTE },
+  { label: 'Ocean Night', palette: OCEAN_NIGHT_PALETTE },
+  { label: 'Ice Mist', palette: ICE_MIST_PALETTE },
   {
     label: 'Midnight',
     palette: {
@@ -102,7 +106,7 @@ export function ThemeSwitcher() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 z-50 space-y-2.5"
+          className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] max-h-[82vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 z-50 space-y-2.5"
         >
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
