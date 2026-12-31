@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
 import {
   addDateOffset,
+  calculateDateDifference,
   formatDateWithPattern,
+  formatLocalDateTimeInput,
   parseFlexibleDate,
   type DateOffsetUnit,
 } from './datetime-converter.logic'
@@ -23,8 +25,11 @@ function toDateTimeLocalValue(date: Date): string {
 }
 
 const QUICK_EXAMPLES = [
-  { label: 'Now', getVal: () => String(Math.floor(Date.now() / 1000)) },
-  { label: 'Today 00:00 UTC', getVal: () => `${new Date().toISOString().slice(0, 10)}T00:00:00Z` },
+  { label: 'Now', getVal: () => formatLocalDateTimeInput(new Date()) },
+  {
+    label: 'Today 00:00',
+    getVal: () => `${formatDateWithPattern(new Date(), 'yyyy-MM-dd')} 00:00:00`,
+  },
   { label: 'Unix Epoch (0)', getVal: () => '0' },
   { label: 'Y2K', getVal: () => '2000-01-01T00:00:00Z' },
   { label: '2038 Overflow Edge', getVal: () => '2147483647' },
@@ -32,7 +37,7 @@ const QUICK_EXAMPLES = [
 ]
 
 export default function DateTimeConverterTool() {
-  const [input, setInput] = useState(() => String(Math.floor(Date.now() / 1000)))
+  const [input, setInput] = useState(() => formatLocalDateTimeInput(new Date()))
   const [hint, setHint] = useState<'auto' | 'unix-s' | 'unix-ms' | 'excel'>('auto')
   const [customPattern, setCustomPattern] = useState('yyyy-MM-dd HH:mm:ss')
   const [customFormatUtc, setCustomFormatUtc] = useState(false)
@@ -59,24 +64,14 @@ export default function DateTimeConverterTool() {
     const base = result.valid && result.date ? result.date : new Date()
     const next = addDateOffset(base, delta, unit)
     setHint('auto')
-    setInput(next.toISOString())
+    setInput(formatLocalDateTimeInput(next))
   }
 
   const diffBetweenDates = useMemo(() => {
     if (!result.valid || !result.date || !compareDateInput) return null
     const target = new Date(compareDateInput)
     if (Number.isNaN(target.getTime())) return null
-    const diffMs = target.getTime() - result.date.getTime()
-    const absSec = Math.floor(Math.abs(diffMs) / 1000)
-    const days = Math.floor(absSec / 86400)
-    const hours = Math.floor((absSec % 86400) / 3600)
-    const mins = Math.floor((absSec % 3600) / 60)
-    return {
-      direction: diffMs >= 0 ? 'after' : 'before',
-      summary: `${days}d ${hours}h ${mins}m`,
-      totalHours: (diffMs / 3600000).toFixed(2),
-      totalDays: (diffMs / 86400000).toFixed(4),
-    }
+    return calculateDateDifference(result.date, target)
   }, [result, compareDateInput])
 
   return (
@@ -113,7 +108,7 @@ export default function DateTimeConverterTool() {
           <button
             type="button"
             onClick={() => {
-              setInput(String(Math.floor(Date.now() / 1000)))
+              setInput(formatLocalDateTimeInput(new Date()))
               setHint('auto')
               setCustomPattern('yyyy-MM-dd HH:mm:ss')
               setCustomFormatUtc(false)
@@ -134,7 +129,7 @@ export default function DateTimeConverterTool() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Unix timestamp, ISO date, RFC 2822, or Excel serial..."
+              placeholder="yyyy-MM-dd HH:mm:ss, Unix timestamp, ISO, RFC 2822, or Excel..."
               className="flex-1 min-w-52 rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-4 py-2.5 font-mono text-sm"
             />
             <select
@@ -159,8 +154,10 @@ export default function DateTimeConverterTool() {
               value={pickerValue}
               onChange={(e) => {
                 if (!e.target.value) return
+                const picked = new Date(e.target.value)
+                if (Number.isNaN(picked.getTime())) return
                 setHint('auto')
-                setInput(new Date(e.target.value).toISOString())
+                setInput(formatLocalDateTimeInput(picked))
               }}
               className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 font-mono text-xs"
             />
@@ -256,11 +253,10 @@ export default function DateTimeConverterTool() {
                     key={p.pattern}
                     type="button"
                     onClick={() => setCustomPattern(p.pattern)}
-                    className={`rounded-md border px-2.5 py-1 font-mono font-semibold transition ${
-                      customPattern === p.pattern
-                        ? 'border-emerald-500 bg-emerald-600 text-white'
-                        : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-emerald-500'
-                    }`}
+                    className={`rounded-md border px-2.5 py-1 font-mono font-semibold transition ${customPattern === p.pattern
+                      ? 'border-emerald-500 bg-emerald-600 text-white'
+                      : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-emerald-500'
+                      }`}
                   >
                     {p.label}
                   </button>
@@ -351,20 +347,74 @@ export default function DateTimeConverterTool() {
             )}
 
             {/* Date Duration Calculator */}
-            <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold uppercase text-slate-500">Compare vs Target Date:</span>
-                <input
-                  type="datetime-local"
-                  step="1"
-                  value={compareDateInput}
-                  onChange={(e) => setCompareDateInput(e.target.value)}
-                  className="rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 font-mono"
-                />
+            <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-4 space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold uppercase text-slate-500">Compare vs Target Date:</span>
+                  <input
+                    type="datetime-local"
+                    step="1"
+                    value={compareDateInput}
+                    onChange={(e) => setCompareDateInput(e.target.value)}
+                    className="rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCompareDateInput(toDateTimeLocalValue(new Date()))}
+                    className="rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-semibold hover:border-emerald-500"
+                  >
+                    Today / Now
+                  </button>
+                </div>
+                {diffBetweenDates && (
+                  <div className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                    {diffBetweenDates.direction === 'same'
+                      ? 'Target is the exact same date & time'
+                      : `Target is ${diffBetweenDates.summary} ${diffBetweenDates.direction}`}
+                  </div>
+                )}
               </div>
+
               {diffBetweenDates && (
-                <div className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                  Target is {diffBetweenDates.summary} {diffBetweenDates.direction} ({diffBetweenDates.totalDays} days / {diffBetweenDates.totalHours} hours)
+                <div className="grid gap-2 grid-cols-2 sm:grid-cols-5">
+                  {[
+                    {
+                      label: 'Years',
+                      value: String(diffBetweenDates.years),
+                      total: `${diffBetweenDates.totalYears} total yrs`,
+                    },
+                    {
+                      label: 'Days',
+                      value: String(diffBetweenDates.days),
+                      total: `${diffBetweenDates.totalDays} total days`,
+                    },
+                    {
+                      label: 'Hours',
+                      value: String(diffBetweenDates.hours),
+                      total: `${diffBetweenDates.totalHours} total hrs`,
+                    },
+                    {
+                      label: 'Minutes',
+                      value: String(diffBetweenDates.minutes),
+                      total: `${diffBetweenDates.totalMinutes} total mins`,
+                    },
+                    {
+                      label: 'Seconds',
+                      value: String(diffBetweenDates.seconds),
+                      total: `${diffBetweenDates.totalSeconds} total secs`,
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2"
+                    >
+                      <div className="text-[10px] font-bold uppercase text-slate-500">{item.label}</div>
+                      <div className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                        {item.value}
+                      </div>
+                      <div className="font-mono text-[10px] text-slate-500">{item.total}</div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
