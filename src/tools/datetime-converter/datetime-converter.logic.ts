@@ -166,6 +166,71 @@ export function addDateOffset(baseDate: Date, amount: number, unit: DateOffsetUn
   return next
 }
 
+export interface DateDifferenceResult {
+  direction: 'after' | 'before' | 'same'
+  years: number
+  days: number
+  hours: number
+  minutes: number
+  seconds: number
+  summary: string
+  totalYears: string
+  totalDays: string
+  totalHours: string
+  totalMinutes: string
+  totalSeconds: number
+}
+
+export function calculateDateDifference(baseDate: Date, targetDate: Date): DateDifferenceResult {
+  const diffMs = targetDate.getTime() - baseDate.getTime()
+  const direction: DateDifferenceResult['direction'] =
+    diffMs === 0 ? 'same' : diffMs > 0 ? 'after' : 'before'
+
+  const start = diffMs >= 0 ? baseDate : targetDate
+  const end = diffMs >= 0 ? targetDate : baseDate
+
+  let years = end.getFullYear() - start.getFullYear()
+  const candidate = new Date(start.getTime())
+  candidate.setFullYear(start.getFullYear() + years)
+  if (candidate.getTime() > end.getTime()) {
+    years = Math.max(0, years - 1)
+    candidate.setTime(start.getTime())
+    candidate.setFullYear(start.getFullYear() + years)
+  }
+
+  const remSec = Math.floor(Math.max(0, end.getTime() - candidate.getTime()) / 1000)
+  const days = Math.floor(remSec / 86400)
+  const hours = Math.floor((remSec % 86400) / 3600)
+  const minutes = Math.floor((remSec % 3600) / 60)
+  const seconds = remSec % 60
+
+  const absMs = Math.abs(diffMs)
+  const totalSeconds = Math.floor(absMs / 1000)
+  const totalMinutes = (absMs / 60000).toFixed(2)
+  const totalHours = (absMs / 3600000).toFixed(2)
+  const totalDays = (absMs / 86400000).toFixed(4)
+  const totalYears = (absMs / (365.2425 * 86400000)).toFixed(4)
+
+  return {
+    direction,
+    years,
+    days,
+    hours,
+    minutes,
+    seconds,
+    summary: `${years}y ${days}d ${hours}h ${minutes}m ${seconds}s`,
+    totalYears,
+    totalDays,
+    totalHours,
+    totalMinutes,
+    totalSeconds,
+  }
+}
+
+export function formatLocalDateTimeInput(date: Date): string {
+  return formatDateWithPattern(date, 'yyyy-MM-dd HH:mm:ss', false)
+}
+
 export function parseFlexibleDate(
   input: string,
   formatHint: 'auto' | 'unix-s' | 'unix-ms' | 'excel' = 'auto',
@@ -191,8 +256,31 @@ export function parseFlexibleDate(
       date = new Date(num)
     }
   } else {
-    const parsed = new Date(trimmed)
-    if (!Number.isNaN(parsed.getTime())) date = parsed
+    // Parse explicit local yyyy-MM-dd HH:mm[:ss[.SSS]] (or with T without timezone) consistently across browsers
+    const localMatch = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/.exec(trimmed)
+    if (localMatch) {
+      const year = Number(localMatch[1])
+      const month = Number(localMatch[2])
+      const day = Number(localMatch[3])
+      const hour = Number(localMatch[4])
+      const minute = Number(localMatch[5])
+      const second = Number(localMatch[6] ?? '0')
+      const msPart = Number((localMatch[7] ?? '0').padEnd(3, '0'))
+      const candidate = new Date(year, month - 1, day, hour, minute, second, msPart)
+      if (
+        candidate.getFullYear() === year &&
+        candidate.getMonth() === month - 1 &&
+        candidate.getDate() === day &&
+        candidate.getHours() === hour &&
+        candidate.getMinutes() === minute &&
+        candidate.getSeconds() === second
+      ) {
+        date = candidate
+      }
+    } else {
+      const parsed = new Date(trimmed)
+      if (!Number.isNaN(parsed.getTime())) date = parsed
+    }
   }
 
   if (!date || Number.isNaN(date.getTime())) {
