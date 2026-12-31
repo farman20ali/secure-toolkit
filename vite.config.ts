@@ -15,6 +15,37 @@ export default defineConfig(({ mode }) => {
     base,
     clearScreen: false,
     plugins: [react(), tailwindcss()],
+    resolve: {
+      dedupe: ['react', 'react-dom', 'react-router-dom'],
+    },
+    optimizeDeps: {
+      // Pre-bundle all frontend & lazy-tool dependencies upfront so navigating
+      // to lazy routes in dev never triggers a mid-session browserHash bump
+      // that loads a second copy of React.
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-router-dom',
+        '@noble/hashes/hmac.js',
+        '@noble/hashes/legacy.js',
+        '@noble/hashes/sha2.js',
+        '@noble/hashes/sha3.js',
+        '@scure/bip39',
+        '@scure/bip39/wordlists/english.js',
+        '@tauri-apps/api/core',
+        '@zxing/library',
+        'bcryptjs',
+        'js-yaml',
+        'jsbarcode',
+        'jsqr',
+        'otpauth',
+        'qrcode',
+        'smol-toml',
+      ],
+    },
     server: {
       port: 5173,
       strictPort: true,
