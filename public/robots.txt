@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://farman20ali.github.io/secure-toolkit/sitemap.xml

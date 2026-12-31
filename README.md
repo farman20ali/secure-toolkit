@@ -1,6 +1,6 @@
 # 🔐 Secure Toolkit
 
-> **Privacy-first security laboratory & developer IT-tools — local-first in your browser or Tauri desktop app.**
+> **50+ privacy-first security laboratory & developer IT-tools — local-first in your browser or Tauri desktop app.**
 > No telemetry, no analytics, no tracking. Browser-only tools run strictly in local memory; hardware and network-socket tools are explicitly labeled.
 
 **Live site →** [`https://farman20ali.github.io/secure-toolkit/`](https://farman20ali.github.io/secure-toolkit/)  
@@ -16,20 +16,20 @@
 
 ---
 
-## ✨ Tool Categories (49 Utilities)
+## ✨ Tool Categories (55 Utilities / 50+ Tools)
 
 | Category | Tools Included |
 |---|---|
 | **🔐 Cryptography** | AES-GCM & ECDSA Digital Signatures, Hash & HMAC Generator (SHA-2/SHA-3/RIPEMD-160/MD5), RSA Key Generator (2048/4096-bit), UUID Generator (v4/v7), ULID & BIP39 Seed Studio |
 | **🔑 Authentication & Passwords** | Password / Token / Bcrypt / PBKDF2 Studio, Password Security Analyzer, TOTP Generator & QR Tool, Passkey & WebAuthn Sandbox *(Hardware API)* |
-| **🎫 Token & Identity** | JWT Encoder, Decoder & Signature Verifier (`HS*`, `RS*`, `ES*`) |
-| **📜 PKI & Certificates** | X.509 Certificate Inspector, PDF Signature & Threat Inspector |
+| **🎫 Token & Identity** | JWT Encoder, Decoder & Signature Verifier (`HS*`, `RS*`, `ES*`), OAuth PKCE & SAML 2.0 Debugger |
+| **📜 PKI & Certificates** | X.509 Certificate Inspector, JWK ↔ PEM & SSH Key Fingerprint, PDF Signature & Threat Inspector |
 | **📱 QR, Barcode & Media** | QR & Barcode Security Lab *(Hardware API for live camera)*, SVG Placeholder & XSS Sanitizer, Camera Recorder & Snapshot Lab *(Hardware API)* |
-| **🌐 Web & HTTP Security** | URL Security Analyzer & Parser, URL Encode/Decode, HTTP Status/MIME/Keycode Lab, Basic Auth & Security Meta Tags, SafeLink/Email/UA Decoder, HTML Entities/Markdown/WYSIWYG/XSS Sanitizer, SMTP Security & Mail Tester Studio *(Relay / Desktop)* |
-| **📡 Network & Diagnostics** | IPv4/IPv6 & MAC Network Suite (CIDR, range expander, IPv6 ULA, offline OUI), Live DNS & TCP Port Diagnostics *(Relay / Desktop)*, Device & Browser Security Info *(Hardware API)* |
-| **🕵️ Secret & PII Detection** | Secret & Credential Detector (`.env`, code, JSON) |
+| **🌐 Web & HTTP Security** | URL Security Analyzer & Parser, URL Encode/Decode, HTTP Status/MIME/Keycode Lab, Basic Auth & Security Meta Tags, SafeLink/Email/UA Decoder, HTML Entities/Markdown/WYSIWYG/XSS Sanitizer, cURL, Webhook HMAC & CSP Studio, Device & Browser Security Info *(Hardware API)*, SMTP Security & Mail Tester Studio *(Relay / Desktop)* |
+| **📡 Network & Diagnostics** | IPv4/IPv6 & MAC Network Suite (CIDR, range expander, IPv6 ULA, offline OUI), Live DNS (Cloudflare/Google/Quad9) & TCP Port Diagnostics *(Relay / Desktop)* |
+| **🕵️ Secret & PII Detection** | Secret & Credential Detector (`.env`, code, JSON), HAR Auditor & Image EXIF Stripper |
 | **🔄 Converters & Encodings** | JSON/YAML/TOML/XML/CSV Converter & Structural JSON Diff, Chainable Encoding Lab, Base32/Base64 Encoder/Decoder, Base64 File & Data URI Studio, File Integrity & Magic Byte Inspector, Date-Time & Epoch Converter, Color & WCAG Contrast Studio, Integer Base & Roman Converter, Temperature & Unit Converter |
-| **🛠️ Development & DevOps** | JSON Explorer & Diagnostic Lab, Code/YAML/SQL Beautifier, Code & Text Diff Comparer, Regex Tester & ReDoS Guard, Docker Run → Compose & Audit, Chmod Calculator & Port Studio, Crontab Builder & List Converter, Git Security & Command Memo |
+| **🛠️ Development & DevOps** | JSON Explorer & Diagnostic Lab, Code/YAML/SQL Beautifier, Code & Text Diff Comparer, Regex Tester & ReDoS Guard, Docker Run → Compose & Audit, Chmod Calculator & Port Studio, Crontab Builder & List Converter, Git Security & Command Memo, Developer Data Faker & Random Studio |
 | **📝 Text & Data Utilities** | Text Transformer Suite (Case, Slug, Numeronym, NATO, Binary, Unicode, ASCII Banner), Text Stats/PII Redactor/Lorem/Emoji, IBAN Validator & Phone Parser |
 | **📐 Math & Measurement** | Safe Math Expression Evaluator, Percentage & Transfer ETA Calculators, Chronometer & Benchmark Builder |
 

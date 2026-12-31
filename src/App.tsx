@@ -71,6 +71,18 @@ function routerBasename(): string | undefined {
   return trimmed === '' ? undefined : trimmed
 }
 
+const DEFAULT_PAGE_TITLE = 'Secure Toolkit — Privacy-First Security & Developer Utilities'
+const DEFAULT_META_DESCRIPTION =
+  '50+ privacy-first security, cryptography, PKI, network, and developer utilities running locally in your browser or Tauri desktop app. Zero telemetry.'
+
+function updateDocumentMetadata(title: string, description: string) {
+  document.title = title
+  const metaDesc = document.querySelector('meta[name="description"]')
+  if (metaDesc) {
+    metaDesc.setAttribute('content', description)
+  }
+}
+
 function ToolLoadingFallback() {
   return (
     <div className="flex items-center justify-center py-20 text-sm text-slate-500 dark:text-zinc-400">
@@ -85,6 +97,7 @@ function ToolRoute({ toolId }: { toolId: string }) {
   useEffect(() => {
     if (tool && tool.status === 'live') {
       recordRecentTool(tool.id)
+      updateDocumentMetadata(`${tool.title} — Secure Toolkit`, tool.description)
     }
   }, [tool])
 
@@ -113,6 +126,14 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     document.documentElement.scrollTop = 0
+    if (pathname === '/') {
+      updateDocumentMetadata(DEFAULT_PAGE_TITLE, DEFAULT_META_DESCRIPTION)
+    } else if (pathname === '/tools/base32') {
+      const base64Tool = getToolById('base64')
+      if (base64Tool) {
+        updateDocumentMetadata(`${base64Tool.title} — Secure Toolkit`, base64Tool.description)
+      }
+    }
   }, [pathname])
   return null
 }
