@@ -46,6 +46,28 @@ export const WARM_SAGE_PALETTE: CustomThemePalette = {
   accent: '#047857',
 }
 
+export const OCEAN_NIGHT_PALETTE: CustomThemePalette = {
+  baseMode: 'dark',
+  bg: '#0c192c',
+  surface: '#13233d',
+  elevated: '#1c3152',
+  border: '#264068',
+  text: '#eaf2ff',
+  muted: '#96b0d4',
+  accent: '#38bdf8',
+}
+
+export const ICE_MIST_PALETTE: CustomThemePalette = {
+  baseMode: 'light',
+  bg: '#eaf1fb',
+  surface: '#f6f9ff',
+  elevated: '#dce7f7',
+  border: '#bfd1ea',
+  text: '#10233d',
+  muted: '#476082',
+  accent: '#0369a1',
+}
+
 export const DEFAULT_CUSTOM_PALETTE: CustomThemePalette = { ...SLATE_DUSK_PALETTE }
 
 /**
@@ -71,6 +93,24 @@ export const THEME_PRESETS: ThemePreset[] = [
     baseMode: 'light',
     swatch: ['#f2efe7', '#faf8f2', '#047857'],
     palette: WARM_SAGE_PALETTE,
+  },
+  {
+    id: 'ocean-night',
+    name: 'Ocean Night',
+    icon: '🌊',
+    description: 'Deep navy-blue dark theme with sky-blue accents',
+    baseMode: 'dark',
+    swatch: ['#0c192c', '#13233d', '#38bdf8'],
+    palette: OCEAN_NIGHT_PALETTE,
+  },
+  {
+    id: 'ice-mist',
+    name: 'Ice Mist',
+    icon: '🧊',
+    description: 'Soft cool ice-blue daylight theme with ocean accents',
+    baseMode: 'light',
+    swatch: ['#eaf1fb', '#f6f9ff', '#0369a1'],
+    palette: ICE_MIST_PALETTE,
   },
   {
     id: 'dark',
@@ -212,7 +252,7 @@ export function computeThemeCssVars(palette: CustomThemePalette): Record<string,
       '--color-zinc-500': mixHex(palette.muted, palette.bg, 0.15),
       '--color-emerald-400': palette.accent,
       '--color-emerald-500': palette.accent,
-      '--color-emerald-600': mixHex(palette.accent, '#000000', 0.18),
+      '--color-emerald-600': mixHex(palette.accent, '#000000', 0.32),
     }
   }
 

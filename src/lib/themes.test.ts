@@ -4,8 +4,10 @@ import {
   applyThemeToDocument,
   computeThemeCssVars,
   DEFAULT_THEME_ID,
+  ICE_MIST_PALETTE,
   isValidThemeId,
   mixHex,
+  OCEAN_NIGHT_PALETTE,
   sanitizeCustomPalette,
   SLATE_DUSK_PALETTE,
   THEME_PRESETS,
@@ -13,10 +15,12 @@ import {
 } from './themes'
 
 describe('theme registry & customizer', () => {
-  it('provides Slate Dusk as default along with Warm Paper, Midnight Dark, and Crisp Light', () => {
+  it('provides Slate Dusk as default along with Warm Paper, Ocean Night, Ice Mist, Midnight Dark, and Crisp Light', () => {
     const ids = THEME_PRESETS.map((t) => t.id)
     expect(ids).toContain('slate-dusk')
     expect(ids).toContain('warm-sage')
+    expect(ids).toContain('ocean-night')
+    expect(ids).toContain('ice-mist')
     expect(ids).toContain('dark')
     expect(ids).toContain('light')
     expect(DEFAULT_THEME_ID).toBe('slate-dusk')
@@ -49,5 +53,13 @@ describe('theme registry & customizer', () => {
     applyThemeToDocument('warm-sage', SLATE_DUSK_PALETTE)
     expect(document.documentElement.classList.contains('light')).toBe(true)
     expect(document.documentElement.style.getPropertyValue('--st-light-bg')).toBe(WARM_SAGE_PALETTE.bg)
+
+    applyThemeToDocument('ocean-night', SLATE_DUSK_PALETTE)
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--st-bg')).toBe(OCEAN_NIGHT_PALETTE.bg)
+
+    applyThemeToDocument('ice-mist', SLATE_DUSK_PALETTE)
+    expect(document.documentElement.classList.contains('light')).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--st-light-bg')).toBe(ICE_MIST_PALETTE.bg)
   })
 })
