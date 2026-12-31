@@ -319,6 +319,7 @@ function buildAndPublishDocker(options, nextVersion) {
     const buildxArgs = [
       'buildx',
       'build',
+      '--pull',
       '--platform',
       options.platform,
       '--build-arg',
@@ -342,6 +343,7 @@ function buildAndPublishDocker(options, nextVersion) {
 
   const buildArgs = [
     'build',
+    '--pull',
     '--build-arg',
     `APP_VERSION=${nextVersion}`,
     ...tags.flatMap((t) => ['-t', t]),
