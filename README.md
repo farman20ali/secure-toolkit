@@ -61,10 +61,10 @@ npm run dev
 ```
 
 ### Self-Hosting with Docker
-Pull and run the prebuilt image from [Docker Hub (`alienhub/secure-toolkit`)](https://hub.docker.com/r/alienhub/secure-toolkit):
+Pull and run the prebuilt hardened non-root image from [Docker Hub (`alienhub/secure-toolkit`)](https://hub.docker.com/r/alienhub/secure-toolkit):
 ```bash
 docker pull alienhub/secure-toolkit:latest
-docker run -d --name secure-toolkit -p 127.0.0.1:8080:80 --restart unless-stopped alienhub/secure-toolkit:latest
+docker run -d --name secure-toolkit -p 127.0.0.1:8080:8080 --restart unless-stopped alienhub/secure-toolkit:latest
 ```
 Then open `http://127.0.0.1:8080` in your browser.
 
