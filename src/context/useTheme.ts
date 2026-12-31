@@ -1,11 +1,15 @@
 import { createContext, useContext } from 'react'
+import type { CustomThemePalette, ThemeId } from '../lib/themes'
 
-export type Theme = 'dark' | 'light'
+export type Theme = ThemeId
 
 export type ThemeContextType = {
-  theme: Theme
+  theme: ThemeId
+  customPalette: CustomThemePalette
   toggleTheme: () => void
-  setTheme: (theme: Theme) => void
+  setTheme: (theme: ThemeId) => void
+  setCustomPalette: (palette: CustomThemePalette) => void
+  resetCustomPalette: () => void
 }
 
 export const ThemeContext = createContext<ThemeContextType | undefined>(undefined)

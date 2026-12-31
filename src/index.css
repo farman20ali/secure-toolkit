@@ -8,6 +8,22 @@
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
 }
 
+/* Light theme CSS variable defaults (preserve original Crisp Light palette) */
+:root,
+html.light {
+  --st-light-bg: #f8fafc;
+  --st-light-surface: #ffffff;
+  --st-light-elevated: #f1f5f9;
+  --st-light-border: #cbd5e1;
+  --st-light-text: #0f172a;
+  --st-light-label: #334155;
+  --st-light-muted: #475569;
+  --st-light-placeholder: #94a3b8;
+  --st-light-accent: #047857;
+  --st-light-accent-solid: #059669;
+  --st-light-accent-hover: #047857;
+}
+
 /* Document level background & text defaults */
 html.dark {
   color-scheme: dark;
@@ -15,10 +31,16 @@ html.dark {
   color: #f4f4f5;
 }
 
+html[data-theme]:not([data-theme='dark']):not([data-theme='light']).dark {
+  color-scheme: dark;
+  background-color: var(--st-bg, #141b26);
+  color: var(--st-text, #e6edf6);
+}
+
 html.light {
   color-scheme: light;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--st-light-bg);
+  color: var(--st-light-text);
 }
 
 body {
@@ -28,38 +50,41 @@ body {
 
 /* ==========================================================================
    LIGHT MODE CONTRAST & LEGIBILITY OVERRIDES
+   (Driven by --st-light-* variables so Warm Paper & Custom light themes work seamlessly)
    ========================================================================== */
 
 /* Light mode text readability fixes */
 .light h1, .light h2, .light h3, .light h4, .light h5, .light h6 {
-  color: #0f172a !important; /* Slate 900 */
+  color: var(--st-light-text) !important;
 }
 
 .light label {
-  color: #334155 !important; /* Slate 700 */
+  color: var(--st-light-label) !important;
   font-weight: 600 !important;
 }
 
-/* Muted text in light mode -> Slate 600 (High Contrast) */
+/* Muted text in light mode */
 .light .text-zinc-400,
 .light .text-zinc-500,
 .light .text-slate-400,
 .light .text-slate-500 {
-  color: #475569 !important; /* Slate 600 */
+  color: var(--st-light-muted) !important;
 }
 
-/* Primary text in light mode -> Slate 900 */
+/* Primary text in light mode */
 .light .text-zinc-50,
 .light .text-zinc-100,
 .light .text-zinc-200,
 .light .text-zinc-300 {
-  color: #0f172a !important; /* Slate 900 */
+  color: var(--st-light-text) !important;
 }
 
-/* Emerald accent text in light mode -> Dark Emerald 700 */
+/* Emerald accent text in light mode */
 .light .text-emerald-400,
-.light .text-emerald-500 {
-  color: #047857 !important; /* Emerald 700 */
+.light .text-emerald-500,
+.light .text-emerald-600,
+.light .text-emerald-700 {
+  color: var(--st-light-accent) !important;
 }
 
 /* Container & panel background overrides for light mode */
@@ -72,64 +97,65 @@ body {
 .light .bg-zinc-900\/80,
 .light .bg-zinc-900\/90,
 .light .bg-zinc-900\/95 {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
+  background-color: var(--st-light-surface) !important;
+  color: var(--st-light-text) !important;
 }
 
 .light .bg-zinc-800,
 .light .bg-zinc-800\/60,
 .light .bg-zinc-800\/80 {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
+  background-color: var(--st-light-elevated) !important;
+  color: var(--st-light-text) !important;
 }
 
 /* Border overrides for light mode */
 .light .border-zinc-800,
 .light .border-zinc-700,
 .light .border-zinc-600 {
-  border-color: #cbd5e1 !important; /* Slate 300 */
+  border-color: var(--st-light-border) !important;
 }
 
 /* Input & Form Control Overrides */
 .light input[type="text"],
 .light input[type="password"],
 .light input[type="number"],
+.light input[type="datetime-local"],
 .light textarea,
 .light select {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+  background-color: var(--st-light-surface) !important;
+  color: var(--st-light-text) !important;
+  border-color: var(--st-light-border) !important;
   font-weight: 500 !important;
 }
 
 .light input::placeholder,
 .light textarea::placeholder {
-  color: #94a3b8 !important; /* Slate 400 */
+  color: var(--st-light-placeholder) !important;
 }
 
 .light input:focus,
 .light textarea:focus,
 .light select:focus {
-  border-color: #059669 !important; /* Emerald 600 */
-  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2) !important;
+  border-color: var(--st-light-accent-solid) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-light-accent-solid) 20%, transparent) !important;
 }
 
 /* Code Output Box in Light Mode */
 .light .code-output,
 .light code,
 .light pre {
-  background-color: #f1f5f9 !important;
-  color: #047857 !important;
-  border-color: #cbd5e1 !important;
+  background-color: var(--st-light-elevated) !important;
+  color: var(--st-light-accent) !important;
+  border-color: var(--st-light-border) !important;
 }
 
 /* Buttons in Light Mode */
 .light .bg-emerald-600 {
-  background-color: #059669 !important;
+  background-color: var(--st-light-accent-solid) !important;
   color: #ffffff !important;
 }
 .light .bg-emerald-600:hover {
-  background-color: #047857 !important;
+  background-color: var(--st-light-accent-hover) !important;
 }
 
 /* Scrollbar utilities */
