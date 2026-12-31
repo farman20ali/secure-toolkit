@@ -1,40 +1,75 @@
 import { useEffect, useState } from 'react'
-import { ThemeContext, type Theme } from './useTheme'
+import { ThemeContext } from './useTheme'
+import {
+  applyThemeToDocument,
+  DEFAULT_CUSTOM_PALETTE,
+  DEFAULT_THEME_ID,
+  isValidThemeId,
+  sanitizeCustomPalette,
+  THEME_PRESETS,
+  type CustomThemePalette,
+  type ThemeId,
+} from '../lib/themes'
+
+const THEME_STORAGE_KEY = 'secure_toolkit_theme'
+const CUSTOM_PALETTE_STORAGE_KEY = 'secure_toolkit_custom_theme'
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    const saved = localStorage.getItem('secure_toolkit_theme') as Theme | null
-    if (saved === 'dark' || saved === 'light') return saved
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  const [theme, setThemeState] = useState<ThemeId>(() => {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (isValidThemeId(saved)) return saved
+    return DEFAULT_THEME_ID
+  })
+
+  const [customPalette, setCustomPaletteState] = useState<CustomThemePalette>(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_PALETTE_STORAGE_KEY)
+      if (!raw) return { ...DEFAULT_CUSTOM_PALETTE }
+      return sanitizeCustomPalette(JSON.parse(raw))
+    } catch {
+      return { ...DEFAULT_CUSTOM_PALETTE }
+    }
   })
 
   useEffect(() => {
-    localStorage.setItem('secure_toolkit_theme', theme)
-    const root = document.documentElement
-    const body = document.body
-    if (theme === 'dark') {
-      root.classList.add('dark')
-      root.classList.remove('light')
-      body.classList.add('dark')
-      body.classList.remove('light')
-    } else {
-      root.classList.add('light')
-      root.classList.remove('dark')
-      body.classList.add('light')
-      body.classList.remove('dark')
-    }
-  }, [theme])
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    localStorage.setItem(CUSTOM_PALETTE_STORAGE_KEY, JSON.stringify(customPalette))
+    applyThemeToDocument(theme, customPalette)
+  }, [theme, customPalette])
 
   const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'))
+    setThemeState((prev) => {
+      const idx = THEME_PRESETS.findIndex((p) => p.id === prev)
+      const nextIdx = idx === -1 ? 0 : (idx + 1) % THEME_PRESETS.length
+      return THEME_PRESETS[nextIdx]!.id
+    })
   }
 
-  const setTheme = (t: Theme) => {
-    setThemeState(t)
+  const setTheme = (t: ThemeId) => {
+    setThemeState(isValidThemeId(t) ? t : DEFAULT_THEME_ID)
+  }
+
+  const setCustomPalette = (palette: CustomThemePalette) => {
+    setCustomPaletteState(sanitizeCustomPalette(palette))
+    setThemeState('custom')
+  }
+
+  const resetCustomPalette = () => {
+    setCustomPaletteState({ ...DEFAULT_CUSTOM_PALETTE })
+    setThemeState('custom')
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        customPalette,
+        toggleTheme,
+        setTheme,
+        setCustomPalette,
+        resetCustomPalette,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   )

@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { CommandPalette } from '../components/CommandPalette'
-import { useTheme } from '../context/useTheme'
+import { ThemeSwitcher } from '../components/ThemeSwitcher'
 import { useI18n } from '../context/useI18n'
 import { LOCALE_OPTIONS, type Locale } from '../lib/i18nCatalog'
 import { tools } from '../tools/registry'
 import { isTauriDesktop } from '../lib/runtime'
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { theme, toggleTheme } = useTheme()
   const { locale, setLocale, t } = useI18n()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -117,14 +116,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 ))}
               </select>
 
-              {/* Theme Toggle Button */}
-              <button
-                onClick={toggleTheme}
-                className="flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                title="Toggle Light / Dark Mode"
-              >
-                {theme === 'dark' ? `☀️ ${t('nav.light')}` : `🌙 ${t('nav.dark')}`}
-              </button>
+              {/* Theme Switcher & Customizer */}
+              <ThemeSwitcher />
 
               <a
                 href="https://hub.docker.com/r/alienhub/secure-toolkit"
