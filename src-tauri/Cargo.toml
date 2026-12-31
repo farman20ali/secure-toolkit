@@ -1,6 +1,6 @@
 [package]
 name = "secure-toolkit"
-version = "0.1.2"
+version = "0.1.4"
 description = "Privacy-first security and IT developer toolkit"
 authors = ["alienhub"]
 edition = "2021"
