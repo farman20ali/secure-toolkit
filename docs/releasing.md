@@ -121,7 +121,7 @@ npm run release -- patch --registry harbor.example.com --namespace my-project
 ## 5. Running the Published Docker Image
 
 ```bash
-docker run -d --name secure-toolkit -p 127.0.0.1:8080:80 --restart unless-stopped alienhub/secure-toolkit:latest
+docker run -d --name secure-toolkit -p 127.0.0.1:8080:8080 --restart unless-stopped alienhub/secure-toolkit:latest
 ```
 
 Then open `http://127.0.0.1:8080` in your browser.
